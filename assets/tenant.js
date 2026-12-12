@@ -205,7 +205,8 @@
   var screenList = function () {
     var list = sorted(), hidden = S.products.length - avail().length, fc = flashCode();
     var items = list.map(function (p) {
-      var drafts = S.drafts[p.code] != null ? S.drafts[p.code] : '';
+      // the box shows the price she has now; «مثال: 120» only when there is no price yet
+      var drafts = S.drafts[p.code] != null ? S.drafts[p.code] : (p.price || '');
       var inF = p.code === fc;
       var canSet = drafts !== '' && +drafts > 0 && drafts !== String(p.price) && !inF;
       var note = inF ? '' : p.price ? (p.show ? 'السعر في الكتالوج دلوقتي: ' : 'السعر المحفوظ: ') + p.price + ' جنيه' : 'لسه مفيش سعر في الكتالوج. اكتبيه بالأرقام';
