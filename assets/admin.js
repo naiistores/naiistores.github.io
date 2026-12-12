@@ -38,12 +38,13 @@
     });
   };
 
-  /** Open: «مفيش عروض النهارده», «عرض واحد النهارده», «عرضين النهارده», «3 عروض النهارده», «12 عرض النهارده».
-      Closed: «مفيش عروض», «عرض واحد مستخبي», «عرضين مستخبيين», «3 عروض مستخبية», «12 عرض مستخبي». */
+  /** No «·» next to a number here: «· 0» reads like «٥٠». Zero is written «صفر».
+      Open: «صفر عروض النهارده», «عرض واحد النهارده», «عرضين النهارده», «3 عروض النهارده», «12 عرض النهارده».
+      Closed: «صفر عروض مستخبية», «عرض واحد مستخبي», «عرضين مستخبيين», «3 عروض مستخبية», «12 عرض مستخبي». */
   var offers = function (n, open) {
     n = +n || 0;
-    if (open) return (n === 0 ? 'مفيش عروض' : n === 1 ? 'عرض واحد' : n === 2 ? 'عرضين' : n <= 10 ? n + ' عروض' : n + ' عرض') + ' النهارده';
-    return n === 0 ? 'مفيش عروض' : n === 1 ? 'عرض واحد مستخبي' : n === 2 ? 'عرضين مستخبيين' : n <= 10 ? n + ' عروض مستخبية' : n + ' عرض مستخبي';
+    if (open) return (n === 0 ? 'صفر عروض' : n === 1 ? 'عرض واحد' : n === 2 ? 'عرضين' : n <= 10 ? n + ' عروض' : n + ' عرض') + ' النهارده';
+    return n === 0 ? 'صفر عروض مستخبية' : n === 1 ? 'عرض واحد مستخبي' : n === 2 ? 'عرضين مستخبيين' : n <= 10 ? n + ' عروض مستخبية' : n + ' عرض مستخبي';
   };
   var bar = function (title, right) {
     return '<div class="bar soft" style="padding:28px 20px 12px"><h1 style="font-size:24px">' + title + '</h1>' + (right || N.homeBtn('list')) + '</div>';
@@ -62,7 +63,7 @@
       var on = t.status === 'active';
       return '<div class="card framed col" style="gap:10px;opacity:' + (on ? 1 : 0.7) + '"><div class="row" style="gap:12px">' +
         '<button type="button" data-act="open" data-code="' + esc(t.code) + '" class="col" style="flex:1;min-width:0;gap:0;background:none;border:none;padding:0;text-align:right;cursor:pointer">' +
-        '<span style="font-size:17px;font-weight:700">' + esc(t.name) + '</span><span style="font-size:13.5px;color:var(--mut)">' + esc(t.brand) + ' · كود <span dir="ltr">' + esc(t.code) + '</span> · ' + t.count + ' منتج</span>' +
+        '<span style="font-size:17px;font-weight:700">' + esc(t.name) + '</span><span style="font-size:13.5px;color:var(--mut)">' + esc(t.brand) + ' · كود <span dir="ltr">' + esc(t.code) + '</span>، ' + (+t.count ? t.count : 'صفر') + ' منتج</span>' +
         '<span style="font-size:13.5px;color:var(--mut2)">الأقسام: ' + (t.cats.length ? esc(t.cats.join('، ')) : 'لسه مفيش منتجات') + '</span></button>' +
         '<span style="font-size:13.5px;font-weight:700;border-radius:999px;padding:2px 10px;background:' + (on ? '#EFE6FA' : '#F8E3DF') + ';color:' + (on ? 'var(--pd)' : 'var(--red2)') + '">' + (on ? 'نشطة' : 'موقوفة') + '</span>' +
         '<button type="button" class="switch" role="switch" aria-checked="' + on + '" aria-label="تفعيل أو إيقاف التاجرة" data-act="toggle" data-code="' + esc(t.code) + '"><span></span></button></div>' +
@@ -76,7 +77,7 @@
       '<button type="button" class="btn full" data-act="copyCat" style="background:var(--pl);color:var(--pd);border:1.5px solid var(--p)">نسخ رابط الكتالوج للعميلات</button>' +
       '<button type="button" class="btn full" data-act="flash" style="background:' + (fl.open ? 'var(--ok)' : 'var(--red)') + ';color:#fff;min-height:60px;justify-content:flex-start;padding:8px 18px;gap:10px;border-radius:14px">' +
       '<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg><span class="col" style="gap:2px;text-align:right"><span style="font-size:20px;line-height:1.5">ناي فلاش</span><span style="font-size:14px;font-weight:600;line-height:1.6">' +
-      (fl.open ? 'مفتوح · ' + offers(fl.count, true) : 'مقفول · ' + offers(fl.count, false)) + '</span></span><span style="margin-inline-start:auto;font-size:22px" aria-hidden="true">‹</span></button>' +
+      (fl.open ? 'مفتوح، ' + offers(fl.count, true) : 'مقفول، ' + offers(fl.count, false)) + '</span></span><span style="margin-inline-start:auto;font-size:22px" aria-hidden="true">‹</span></button>' +
       '<div class="between" style="margin-top:4px"><h2 style="margin:0;font-size:24px">التاجرات</h2><button type="button" class="btn p sm" data-act="add">+ تاجرة جديدة</button></div>' +
       '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">' +
       [[d.counters.active, 'نشطة', 'var(--p)'], [d.counters.stopped, 'موقوفة', 'var(--red2)'], [d.counters.inCatalog, 'منتج في الكتالوج', 'var(--ink)']].map(function (c) {
