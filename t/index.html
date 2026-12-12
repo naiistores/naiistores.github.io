@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>ناي ستورز</title>
+<meta name="theme-color" content="#7B4FB0">
+<link rel="icon" type="image/png" href="../assets/img/favicon.png">
+<link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../assets/common.css">
+<style>
+.splash{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 40%,#fff 0%,#F3ECFB 70%,#E9DDF7 100%)}
+.splash img{width:168px;height:168px;border-radius:50%;box-shadow:0 10px 30px rgba(123,79,176,.28);animation:nIn .6s ease-out both}
+.splash b{font-size:26px;color:#5E3A92;animation:nIn .6s ease-out .25s both}
+.splash .ln{width:120px;height:4px;border-radius:999px;background:#E6DDF2;overflow:hidden;margin-top:18px}
+.splash .ln i{display:block;height:100%;width:40%;background:linear-gradient(90deg,#7B4FB0,#A57BD6);animation:nBar 1s linear infinite}
+@keyframes nIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@keyframes nBar{from{transform:translateX(160%)}to{transform:translateX(-260%)}}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:30px 12px}
+.empty p{margin:0}.empty .ttl{font-size:20px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="app" id="app"><div id="view"><div class="splash" aria-label="ناي ستورز"><img src="../assets/img/logo.webp" alt="شعار ناي ستورز"><b>ناي ستورز</b><div class="ln"><i></i></div></div></div></div>
+<script src="../assets/common.js"></script>
+<script src="../assets/tenant.js"></script>
+</body>
+</html>

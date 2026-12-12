@@ -1,0 +1,29 @@
+# Sends apps-script/ to Google Apps Script and updates the SAME deployment (new version).
+# One-time setup by the owner (Settings > Secrets and variables > Actions):
+#   CLASPRC_JSON  = contents of ~/.clasprc.json after `clasp login` on his computer
+#   SCRIPT_ID     = the Apps Script project id
+#   DEPLOYMENT_ID = the id of the web-app deployment (Manage deployments)
+# Then run it from the Actions tab ("Run workflow"). It never makes a new deployment.
+name: Update Apps Script
+on:
+  workflow_dispatch:
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install -g @google/clasp@2.4.2
+      - name: Push and redeploy
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+          DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
+        run: |
+          echo "$CLASPRC_JSON" > ~/.clasprc.json
+          cd apps-script
+          echo "{\"scriptId\":\"$SCRIPT_ID\",\"rootDir\":\".\"}" > .clasp.json
+          clasp push -f
+          clasp deploy -i "$DEPLOYMENT_ID" -d "GitHub $(date -u +%F)"

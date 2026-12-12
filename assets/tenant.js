@@ -1,0 +1,413 @@
+/* Naii Stores — tenant pages (opened with her private link: /t/#code). */
+(function () {
+  var N = Naii, esc = N.esc;
+  var app = document.getElementById('app');
+  var view = document.getElementById('view');
+  var KEY = location.hash.replace(/^#/, '').split('/')[0];
+  var S = { me: null, cats: [], products: [], offer: null, flashClosed: false, screen: 'splash', form: null, flashPick: {}, flashErr: {} };
+  var DISCOUNTS = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70];
+  var GENERIC = 'حصل خطأ، حاولي مرة أخرى';
+
+  var call = function (a, data, ms) { return N.api(a, Object.assign({ k: KEY }, data || {}), ms); };
+  var stopped = function () {
+    view.innerHTML = '<section class="screen"><div class="empty" style="padding:32px"><div style="width:96px;height:96px;border-radius:50%;background:var(--pl);display:flex;align-items:center;justify-content:center">' + N.icons.lock +
+      '</div><h1 style="margin:0;font-size:28px;line-height:1.6">هذا الرابط لا يعمل حالياً</h1><p style="margin:0;font-size:21px;font-weight:600;color:#3A3935;line-height:1.8">تواصلي مع ناي ستورز على واتساب للحصول على الرابط الجديد</p></div></section>';
+  };
+  /** Runs a server call; on «link» shows the stopped page, on failure the general message. */
+  var run = function (a, data, ok, fail, ms) {
+    return call(a, data, ms).then(function (r) {
+      if (r && r.ok) return ok(r);
+      if (r && r.err === 'link') return stopped();
+      if (fail) return fail(r);
+      N.toastErr(GENERIC);
+    }).catch(function () { if (fail) fail(null); else N.toastErr(GENERIC); });
+  };
+  N.toastErr = function (t) {
+    N.modal('<p class="ttl center">' + esc(t) + '</p>', [{ t: 'حسناً', c: 'w' }]);
+  };
+
+  // ------------- helpers -------------
+  var avail = function () { return S.products.filter(function (p) { return p.avail; }); };
+  var sorted = function () {
+    return S.products.slice().sort(function (a, b) { return (a.avail === b.avail ? 0 : a.avail ? -1 : 1) || a.n - b.n; });
+  };
+  var flashCode = function () { return S.offer ? S.offer.code : ''; };
+  var bar = function (title, sub, color) {
+    return '<div class="bar soft" style="padding:28px 20px 12px"><div class="col" style="gap:0"><h1' + (color ? ' style="color:' + color + ';display:flex;align-items:center;gap:6px"' : '') + '>' + title + '</h1>' +
+      (sub ? '<span class="hint">' + sub + '</span>' : '') + '</div>' + N.homeBtn('home') + '</div>';
+  };
+  var thumb = function (p, size) {
+    return '<div class="phwrap" style="width:' + size + 'px;height:' + size + 'px;flex-shrink:0;border:1px solid #EFE8F7;border-radius:10px"><img class="ph" loading="lazy" src="' + esc(p.thumb) + '" alt=""></div>';
+  };
+
+  // ------------- screens -------------
+  var screenHome = function () {
+    var a = avail().length, h = S.products.length - a;
+    var line = S.offer ? 'عندك حالياً منتج في ناي فلاش لحد الساعة 12 بالليل' : 'حالياً ليس لديك منتج في ناي فلاش';
+    return '<section class="screen"><div class="scroll" id="sc" style="padding:40px 24px 24px;gap:20px">' +
+      '<div class="col"><span style="font-size:14px;color:var(--mut2);font-weight:600">ناي ستورز</span><h1 style="margin:0;font-size:28px;line-height:1.4">أهلاً يا ' + esc(S.me.name) + '</h1>' +
+      '<p style="margin:0;font-size:16px;color:var(--mut);line-height:1.7">' + esc(S.me.brand) + ' · كود البراند <span dir="ltr">' + esc(S.me.code) + '</span></p></div>' +
+      '<div class="card between" style="border-radius:16px;padding:20px"><div class="col" style="gap:2px"><span style="font-size:14px;color:var(--mut2)">منتجاتك المتوفرة في الكتالوج</span><span style="font-size:32px;font-weight:700;color:var(--p)">' + a + '</span></div>' +
+      (h ? '<span style="font-size:13.5px;color:var(--red2);font-weight:600">' + h + ' غير متوفر ومخفي</span>' : '') + '</div>' +
+      '<button type="button" class="btn p" data-act="new" style="min-height:120px;border-radius:16px;flex-direction:column;gap:10px"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span style="font-size:22px">إضافة منتج جديد</span></button>' +
+      '<button type="button" class="btn w" data-act="list" style="min-height:88px;border-radius:16px;color:var(--ink)">' + N.icons.grid + '<span class="col" style="align-items:center;gap:0;line-height:1.35"><span style="font-size:20px">منتجاتي</span><span style="font-size:16px;font-weight:600;color:var(--mut)">(عرض أو تعديل أو حذف)</span></span></button>' +
+      '<button type="button" class="btn" data-act="flash" style="min-height:92px;border-radius:16px;background:var(--flash);color:#fff;justify-content:flex-start;padding:10px 18px;gap:10px"><svg width="52" height="52" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink:0"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>' +
+      '<span class="col" style="gap:0;text-align:right;line-height:1.35"><span style="font-size:20px">ناي فلاش</span><span style="font-size:16px;font-weight:600;line-height:1.5">' + line + '</span></span><span style="margin-inline-start:auto;font-size:22px" aria-hidden="true">‹</span></button>' +
+      '</div></section>';
+  };
+
+  // ----- product details (one screen for new and edit) -----
+  var newForm = function (p) {
+    return {
+      code: p ? p.code : '', photo: p ? p.thumb : '', full: '', thumb: '', cat: p ? p.cat : '', sub: p ? p.sub : '',
+      desc: p ? p.desc : '', details: p ? p.details : '', dirty: false, req: p ? '' : 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), noPhoto: false
+    };
+  };
+  var formState = function () {
+    var f = S.form, cat = S.cats.filter(function (c) { return c.n === f.cat; })[0];
+    var w = N.words(f.desc), dl = f.details.length;
+    var missing = [];
+    if (!f.photo) missing.push('الصورة');
+    if (!cat) missing.push('القسم الرئيسي');
+    else if (cat.subs.length && cat.subs.indexOf(f.sub) < 0) missing.push('القسم الفرعي');
+    if (!f.desc.trim()) missing.push('وصف المنتج');
+    var msg = '';
+    if (missing.length) msg = 'لسه ناقص: ' + missing.join('، ');
+    else if (w > 7) msg = 'الوصف أطول من 7 كلمات. اختصريه الأول';
+    else if (dl > 200) msg = 'التفاصيل أطول من 200 حرف. اختصريها الأول';
+    return { cat: cat, w: w, dl: dl, ok: !msg, msg: msg };
+  };
+  var screenForm = function () {
+    var f = S.form, st = formState();
+    var catOpts = '<option value="">اختاري القسم</option>' + S.cats.map(function (c) { return '<option' + (c.n === f.cat ? ' selected' : '') + '>' + esc(c.n) + '</option>'; }).join('');
+    var subs = st.cat ? st.cat.subs : [];
+    var subOpts = '<option value="">اختاري القسم الفرعي</option>' + subs.map(function (s) { return '<option' + (s === f.sub ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('');
+    return '<section class="screen"><div class="bar soft" style="padding:24px 20px 10px;flex-direction:column;align-items:stretch;gap:6px"><div class="row"><h1 style="font-size:24px">تفاصيل المنتج</h1>' + N.homeBtn('leave') + '</div>' +
+      (f.code ? '<div class="row"><span style="font-size:14px;color:var(--mut)">كود المنتج (تلقائي، لا يتغير):</span><span class="pill">' + esc(f.code) + '</span></div>' : '') + '</div>' +
+      '<div class="scroll" id="sc" style="padding:14px 20px 20px">' +
+      '<div class="card row" style="border-radius:16px;padding:10px;gap:14px"><div class="phwrap" style="width:140px;height:140px;flex-shrink:0;border-radius:10px;border:1px solid #EFE8F7;display:flex;align-items:center;justify-content:center">' +
+      (f.photo ? '<img class="ph" src="' + esc(f.photo) + '" alt="معاينة صورة المنتج">' : '<span class="hint center">الصورة<br>هتظهر هنا</span>') + '</div>' +
+      '<div class="col" style="flex:1;min-width:0"><span style="font-size:15px;font-weight:700">هكذا ستظهر الصورة للعميلة</span><span class="hint">الصورة تظهر <b>مربعة</b>. خلي المنتج في النص عشان ما يتقصش.</span></div></div>' +
+      '<div class="row" style="gap:10px"><button type="button" class="btn w full" data-act="cam">' + N.icons.camera + 'تصوير بالكاميرا</button><button type="button" class="btn w full" data-act="gal">' + N.icons.gallery + 'اختيار من الصور</button></div>' +
+      (f.noPhoto ? '<span class="err">ما وصلتناش صورة. جربي تاني، أو اختاري من الصور</span>' : '') +
+      '<div class="field"><label for="fcat" style="font-size:17px">القسم الرئيسي</label><select id="fcat" class="inp">' + catOpts + '</select></div>' +
+      (subs.length || !st.cat ? '<div class="field"><label for="fsub" style="font-size:17px">القسم الفرعي</label><select id="fsub" class="inp"' + (st.cat ? '' : ' disabled') + '>' + subOpts + '</select></div>' : '') +
+      '<div class="field"><label for="fdesc" style="font-size:17px">وصف المنتج <span style="font-size:14px;font-weight:600;color:var(--mut2)">(7 كلمات أو أرقام كحد أقصى)</span></label>' +
+      '<textarea id="fdesc" class="inp" rows="2" placeholder="اسم المنتج والحجم...">' + esc(f.desc) + '</textarea><div class="between"><span class="hint" id="dline">يظهر على بطاقة المنتج</span><span class="hint" id="dcount"></span></div></div>' +
+      '<div class="field"><label for="fdet" style="font-size:17px">تفاصيل إضافية <span style="font-size:14px;font-weight:600;color:var(--mut2)">(اختياري)</span></label>' +
+      '<textarea id="fdet" class="inp" rows="3" placeholder="المكونات، المقاسات، طريقة الحفظ، مدة التجهيز...">' + esc(f.details) + '</textarea><div class="between"><span class="hint" id="tline">تظهر للعميلة في صفحة المنتج</span><span class="hint" id="tcount" dir="ltr"></span></div></div>' +
+      '</div><div class="bottom" style="background:var(--bg);border-top:none"><span class="err center" id="fmiss"></span>' +
+      '<button type="button" class="btn p big full" id="fsend" data-act="save">' + (f.code ? 'حفظ التعديلات' : 'إرسال ونشر المنتج') + '</button></div></section>';
+  };
+  var refreshForm = function () {
+    var st = formState(), $ = function (id) { return document.getElementById(id); };
+    if (!$('fsend')) return;
+    var red = function (el, on) { el.style.color = on ? 'var(--red)' : ''; el.style.fontWeight = on ? '700' : ''; };
+    $('dcount').textContent = st.w + '/7 كلمات';
+    red($('dcount'), st.w >= 7);
+    $('dline').textContent = st.w > 7 ? 'الوصف ' + st.w + ' كلمات. اختصريه لـ 7 أو انقلي الباقي للتفاصيل الإضافية' : st.w === 7 ? 'وصلتِ للحد الأقصى (7 كلمات). انقلي الباقي للتفاصيل الإضافية' : 'يظهر على بطاقة المنتج';
+    red($('dline'), st.w >= 7);
+    $('fdesc').classList.toggle('bad', st.w > 7);
+    $('tcount').textContent = st.dl + '/200';
+    red($('tcount'), st.dl >= 200);
+    $('tline').textContent = st.dl > 200 ? 'التفاصيل ' + st.dl + ' حرف. اختصريها لـ 200' : st.dl === 200 ? 'وصلتِ للحد الأقصى (200 حرف)' : 'تظهر للعميلة في صفحة المنتج';
+    red($('tline'), st.dl >= 200);
+    $('fdet').classList.toggle('bad', st.dl > 200);
+    $('fsend').disabled = !st.ok;
+    $('fmiss').textContent = st.msg;
+    $('fmiss').hidden = !st.msg;
+  };
+
+  /** Crops the photo to a centred square and makes the 1080 px and 400 px JPEG versions on the phone. */
+  var processPhoto = function (file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth, h = img.naturalHeight, s = Math.min(w, h);
+        var make = function (size, q) {
+          var c = document.createElement('canvas'); c.width = size; c.height = size;
+          var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, size, size);
+          x.imageSmoothingQuality = 'high';
+          x.drawImage(img, (w - s) / 2, (h - s) / 2, s, s, 0, 0, size, size);
+          return c.toDataURL('image/jpeg', q);
+        };
+        var full = make(Math.min(1080, Math.max(s, 400)), 0.82);
+        if (full.length > 360000) full = make(Math.min(1080, Math.max(s, 400)), 0.72);
+        var thumb = make(400, 0.8);
+        URL.revokeObjectURL(url);
+        resolve({ full: full, thumb: thumb });
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('img')); };
+      img.src = url;
+    });
+  };
+  var pickPhoto = function (camera) {
+    var inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*';
+    if (camera) inp.setAttribute('capture', 'environment');
+    var got = false;
+    inp.onchange = function () {
+      got = true;
+      var file = inp.files && inp.files[0];
+      if (!file) { S.form.noPhoto = true; render(); return; }
+      processPhoto(file).then(function (r) {
+        S.form.full = r.full; S.form.thumb = r.thumb; S.form.photo = r.thumb; S.form.noPhoto = false; S.form.dirty = true; keepRender();
+      }).catch(function () { S.form.noPhoto = true; keepRender(); });
+    };
+    // closed without a photo: the screen stays as it was with a hint line
+    var onFocus = function () { window.removeEventListener('focus', onFocus); setTimeout(function () { if (!got && S.screen === 'form') { S.form.noPhoto = true; keepRender(); } }, 1200); };
+    window.addEventListener('focus', onFocus);
+    inp.click();
+  };
+
+  var saveProduct = function () {
+    var f = S.form, st = formState();
+    if (!st.ok) return;
+    var sending = N.modal('<div class="col center" style="align-items:center;gap:14px"><div class="spin"></div><p class="ttl">جاري رفع الصورة وتجهيز المنتج…</p><p class="sub">ما تقفليش الصفحة لحد ما يخلص</p></div>', []);
+    var data = { code: f.code, cat: f.cat, sub: st.cat.subs.length ? f.sub : '', desc: N.toEn(f.desc.trim()), details: N.toEn(f.details.trim()), req: f.req };
+    if (f.full) { data.full = f.full; data.thumb = f.thumb; }
+    call('t.save', data, 90000).then(function (r) {
+      sending();
+      if (r && r.err === 'link') return stopped();
+      if (!r || !r.ok) throw new Error(r && r.err);
+      var edit = !!f.code;
+      return reload().then(function () {
+        if (edit) { S.form = null; S.screen = 'list'; render(); N.toast('تم حفظ التعديلات'); return; }
+        S.form = null;
+        N.modal('<div class="col" style="align-items:center;gap:10px;text-align:center"><div style="width:54px;height:54px;border-radius:50%;background:var(--pl);display:flex;align-items:center;justify-content:center">' + N.icons.check + '</div>' +
+          '<p class="ttl">تم نشر المنتج في الكتالوج</p><p class="sub">كود المنتج</p><span class="pill" style="font-size:20px;padding:2px 14px">' + esc(r.code) + '</span></div>', [
+          { t: 'إضافة منتج آخر', c: 'p', f: function () { S.form = newForm(); S.screen = 'form'; render(); } },
+          { t: N.icons.home + 'الرئيسية', c: 'w', f: function () { S.screen = 'home'; render(); } }
+        ]);
+      });
+    }).catch(function () {
+      sending();
+      N.modal('<p class="ttl center">ما قدرناش نرفع المنتج</p><p class="sub center">غالباً الإنترنت ضعيف. بياناتك وصورتك لسه موجودين.</p>', [
+        { t: 'إعادة المحاولة', c: 'p', f: saveProduct },
+        { t: 'إلغاء', c: 'w' }
+      ]);
+    });
+  };
+
+  // ----- my products -----
+  var screenList = function () {
+    var list = sorted(), hidden = S.products.length - avail().length, fc = flashCode();
+    var items = list.map(function (p) {
+      var drafts = S.drafts[p.code] != null ? S.drafts[p.code] : '';
+      var inF = p.code === fc;
+      var canSet = drafts !== '' && +drafts > 0 && drafts !== String(p.price) && !inF;
+      var note = inF ? '' : p.price ? (p.show ? 'السعر في الكتالوج دلوقتي: ' : 'السعر المحفوظ: ') + p.price + ' جنيه' : 'لسه مفيش سعر في الكتالوج. اكتبيه بالأرقام';
+      return '<div class="card framed col" style="gap:10px" data-code="' + esc(p.code) + '"><div class="row" style="gap:12px;align-items:flex-start;opacity:' + (p.avail ? 1 : 0.5) + '">' + thumb(p, 76) +
+        '<div class="col" style="flex:1;min-width:0;gap:6px"><p style="margin:0;font-size:15px;font-weight:700;line-height:1.6">' + esc(p.desc) + '</p><span class="pill">' + esc(p.code) + '</span></div></div>' +
+        '<div class="row" style="gap:10px;background:' + (p.avail ? '#F6F0FC' : '#FBECE9') + ';border-radius:10px;padding:4px 10px">' +
+        '<button type="button" class="switch" role="switch" aria-checked="' + p.avail + '" aria-label="ظاهر في الكتالوج" data-act="avail" data-code="' + esc(p.code) + '"><span></span></button>' +
+        '<div class="col" style="gap:0;line-height:1.4"><span style="font-size:15px;color:' + (p.avail ? 'var(--pd)' : 'var(--red2)') + '">' + (p.avail ? 'المنتج متوفر وظاهر في الكتالوج' : 'غير متوفر حالياً') + '</span>' +
+        '<span class="hint">' + (p.avail ? 'اضغطي لإخفائه' : 'المنتج مخفي عن العميلات') + '</span></div></div>' +
+        (inF ? '<span class="fpill" style="align-self:flex-start;padding:2px 10px">' + N.icons.bolt + 'في ناي فلاش النهارده: ' + S.offer.price + ' جنيه</span>' : '') +
+        '<div class="col" style="gap:4px"><div class="row"><label for="pr_' + esc(p.code) + '" style="font-size:15px;font-weight:700;flex-shrink:0">السعر</label>' +
+        '<div class="row inp" style="flex:1;min-width:0;gap:4px;padding:0 10px;min-height:44px' + (inF ? ';background:#F1EEF5' : '') + '"><input id="pr_' + esc(p.code) + '" data-price="' + esc(p.code) + '" type="text" inputmode="numeric" placeholder="مثال: 120" value="' + esc(drafts) + '"' + (inF ? ' disabled' : '') + ' style="flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:16px;padding:0"><span style="font-size:14px;color:var(--mut2)">جنيه</span></div>' +
+        '<button type="button" class="btn p sm" data-act="price" data-code="' + esc(p.code) + '"' + (canSet ? '' : ' disabled') + ' style="font-size:14px;padding:0 10px">إدخال/تحديث الكتالوج</button></div>' +
+        (note ? '<span class="hint" style="' + (p.price ? '' : 'color:var(--red2)') + '">' + note + '</span>' : '') +
+        (inF ? '<span class="err" style="font-size:13.5px">لا يمكن تغيير السعر لأن المنتج في ناي فلاش النهارده. إذا ضروري تغيير السعر إلغي المنتج من ناي فلاش أولاً</span>' : '') +
+        '<div class="row" style="gap:10px;padding:0 10px"><button type="button" class="switch" role="switch" aria-checked="' + p.show + '" aria-label="إظهار السعر للعميلات" data-act="show" data-code="' + esc(p.code) + '"' + (inF ? ' disabled' : '') + '><span></span></button>' +
+        '<div class="col" style="gap:0;line-height:1.4"><span style="font-size:14px;color:' + (p.show ? 'var(--pd)' : 'var(--red2)') + '">' + (p.show ? 'السعر ظاهر للعميلات' : 'السعر مخفي عن العميلات') + '</span>' +
+        '<span class="hint">' + (p.show ? 'اضغطي لإخفاء السعر' : 'مش هيظهر في الكتالوج ولا السلة ولا رسالة واتساب') + '</span></div></div>' +
+        (inF ? '<span class="err" style="font-size:13.5px">لا يمكن إخفاء السعر لأن المنتج في ناي فلاش النهارده. إذا ضروري إخفاء السعر إلغي المنتج من ناي فلاش أولاً</span>' : '') + '</div>' +
+        '<div class="row"><button type="button" class="btn w sm full" data-act="edit" data-code="' + esc(p.code) + '">تعديل بيانات المنتج</button>' +
+        '<button type="button" class="btn sm full" data-act="del" data-code="' + esc(p.code) + '" style="background:#fff;color:var(--red2);border:1.5px solid #E2B8B0">حذف المنتج نهائياً</button></div></div>';
+    }).join('');
+    if (!list.length) items = '<div class="empty"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#B9A3D9" stroke-width="1.5" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>' +
+      '<p class="ttl">لسه ما أضفتيش أي منتج</p><p class="muted" style="font-size:15px;line-height:1.7">صوّري منتجك واكتبي وصفه، وسيظهر في كتالوج ناي لآلاف العميلات.</p><button type="button" class="btn p big" data-act="new">إضافة أول منتج</button></div>';
+    var sub = !list.length ? 'لا توجد منتجات بعد' : hidden ? hidden + ' غير متوفر ومخفي من الكتالوج' : 'كلها ظاهرة في الكتالوج';
+    return '<section class="screen">' + bar('منتجاتي (' + list.length + ')', sub) + '<div class="scroll" id="sc" style="padding:14px 20px 24px;gap:14px">' + items + '</div></section>';
+  };
+
+  // ----- Naii Flash -----
+  var screenFlash = function () {
+    var fc = flashCode();
+    var eligible = sorted().filter(function (p) { return p.avail && p.show && p.price; });
+    var top = '';
+    if (S.flashClosed) top += '<div class="note" style="background:#FDECEA;border:1px solid #E8A39E;color:#8A1F17;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.7">ناي فلاش مقفول من الإدارة دلوقتي. تقدري تضيفي عرضك عادي، وهيظهر للعميلات لما الإدارة تفتح ناي فلاش.</div>';
+    if (S.offer) {
+      var op = S.products.filter(function (p) { return p.code === fc; })[0] || { desc: '' };
+      top += '<div class="card col" style="border:2px solid var(--flash);background:#FDF2F8;gap:6px"><div style="font-size:15px;font-weight:700;color:var(--flash);display:flex;align-items:center;gap:4px">' + N.icons.bolt + 'ناي فلاش النهارده</div>' +
+        '<p style="margin:0;font-size:15px;font-weight:700">' + esc(op.desc) + ' <span class="pill">' + esc(fc) + '</span></p>' +
+        '<div class="row" style="align-items:baseline"><span class="strike">' + S.offer.old + ' جنيه</span><span style="font-size:13.5px;color:var(--red);font-weight:700" dir="ltr">-\' + S.offer.disc + \'%</span><span style="font-size:18px;font-weight:700;color:var(--pd)">' + S.offer.price + ' جنيه</span></div>' +
+        '<span class="hint">ظاهر في الكتالوج لحد الساعة 12 بالليل</span><button type="button" class="btn wred sm" data-act="fcancel" style="align-self:flex-start">إلغاء من ناي فلاش</button></div>';
+    } else top += '<div class="note" style="background:#F3ECFB;border-radius:12px;padding:8px 12px;font-size:13.5px;line-height:1.6;color:#3A2F45">اختاري منتج واحد بس للنهارده، واختاري نسبة الخصم. العرض بينتهي لوحده الساعة 12 بالليل.</div>';
+    var items = eligible.filter(function (p) { return p.code !== fc; }).map(function (p) {
+      var locked = !!S.offer, cool = p.raisedToday && !locked;
+      var d = S.flashPick[p.code] || '', after = d ? Math.floor(+p.price * (100 - d) / 100) + ' جنيه' : '';
+      return '<div class="card framed col" style="gap:8px' + (cool ? ';border-color:#C9C4CF' : '') + '"><div class="row" style="gap:10px;align-items:flex-start' + (cool ? ';opacity:.55' : '') + '">' + thumb(p, 64) +
+        '<div class="col" style="flex:1;min-width:0;gap:2px"><p style="margin:0;font-size:15px;font-weight:700;line-height:1.5">' + esc(p.desc) + '</p><div class="row" style="flex-wrap:wrap"><span style="font-size:14px">السعر الحالي: <b>' + esc(p.price) + ' جنيه</b></span><span class="pill">' + esc(p.code) + '</span></div></div></div>' +
+        (cool ? '<div style="font-size:15px;color:#3A3935;background:#F1EFF3;border-radius:10px;padding:8px 10px;line-height:1.7">لقد رفعتي سعر المنتج النهاردة. تقدري تضيفيه لناي فلاش بعد الساعة 12 بالليل وهيظهر للعميلات طول اليوم في ناي فلاش بسعر الخصم بكره.</div>' :
+          '<div class="row" style="gap:6px' + (locked ? ';opacity:.6' : '') + '"><span style="font-size:14px;font-weight:700">الخصم</span><select class="inp" data-disc="' + esc(p.code) + '" aria-label="نسبة الخصم" style="width:96px;min-height:44px;padding:0 6px"' + (locked ? ' disabled' : '') + '>' +
+          (locked ? '<option></option>' : '<option value="">اختاري</option>' + DISCOUNTS.map(function (x) { return '<option value="' + x + '"' + (+d === x ? ' selected' : '') + '>' + x + '%</option>'; }).join('')) + '</select>' +
+          '<div style="flex:1;min-height:44px;border-radius:10px;background:#F3ECFB;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:var(--pd);border:1.5px dashed #B9A3D9">' + (locked ? '' : after) + '</div>' +
+          '<button type="button" class="btn sm" data-act="fgo" data-code="' + esc(p.code) + '"' + (locked ? ' disabled' : '') + ' style="background:var(--flash);color:#fff;font-size:14px;padding:0 10px;gap:4px">' + N.icons.bolt + 'ناي فلاش</button></div>' +
+          (S.flashErr[p.code] ? '<div class="err" style="font-size:15px">اختاري نسبة الخصم الأول</div>' : '')) + '</div>';
+    }).join('');
+    if (!eligible.length) items = '<div class="empty"><p class="muted" style="font-size:15px;line-height:1.7">مفيش منتجات تنفع لناي فلاش دلوقتي. لازم المنتج يكون متوفر وليه سعر ظاهر.</p></div>';
+    return '<section class="screen">' + bar(N.icons.bolt.replace('16', '22').replace('16', '22') + 'ناي فلاش', 'منتجاتك اللي ليها سعر ومتوفرة', 'var(--flash)') + '<div class="scroll" id="sc" style="padding:14px 20px 24px">' + top + items + '</div></section>';
+  };
+
+  // ------------- render -------------
+  var render = function () {
+    var html = S.screen === 'form' ? screenForm() : S.screen === 'list' ? screenList() : S.screen === 'flash' ? screenFlash() : screenHome();
+    view.innerHTML = html;
+    var sc = document.getElementById('sc');
+    if (sc) N.downArrow(sc);
+    if (S.screen === 'form') refreshForm();
+  };
+  var keepRender = function () {
+    var sc = document.getElementById('sc'), top = sc ? sc.scrollTop : 0;
+    render();
+    sc = document.getElementById('sc'); if (sc) sc.scrollTop = top;
+  };
+  var reload = function () {
+    return call('t.me').then(function (r) {
+      if (r && r.err === 'link') { stopped(); throw new Error('link'); }
+      if (!r || !r.ok) throw new Error('bad');
+      S.me = r.t; S.cats = r.cats; S.products = r.products; S.offer = r.offer; S.flashClosed = r.flashClosed;
+    });
+  };
+  var updateLocal = function (code, f) { S.products.forEach(function (p) { if (p.code === code) f(p); }); };
+
+  S.drafts = {};
+  N.delegate(app, {
+    home: function () { S.screen = 'home'; S.flashErr = {}; render(); },
+    leave: function () {
+      if (S.form && S.form.dirty) {
+        N.modal('<p class="ttl">عندك تغييرات ما اتحفظتش. تخرجي من غير حفظ؟</p>', [
+          { t: 'نعم، أخرج بدون حفظ', c: 'red', f: function () { S.form = null; S.screen = 'home'; render(); } },
+          { t: 'إلغاء الخروج', c: 'w' }
+        ]);
+      } else { S.form = null; S.screen = 'home'; render(); }
+    },
+    'new': function () { S.form = newForm(); S.screen = 'form'; render(); },
+    list: function () { S.screen = 'list'; render(); },
+    flash: function () { S.screen = 'flash'; render(); },
+    edit: function (el) { var p = S.products.filter(function (x) { return x.code === el.getAttribute('data-code'); })[0]; if (!p) return; S.form = newForm(p); S.screen = 'form'; render(); },
+    cam: function () { pickPhoto(true); },
+    gal: function () { pickPhoto(false); },
+    save: saveProduct,
+    avail: function (el) {
+      var code = el.getAttribute('data-code'), p = S.products.filter(function (x) { return x.code === code; })[0], on = !p.avail;
+      el.disabled = true;
+      run('t.avail', { code: code, on: on }, function () {
+        updateLocal(code, function (x) { x.avail = on; });
+        if (!on && flashCode() === code) S.offer = null;
+        keepRender();
+        N.toast(on ? 'المنتج رجع ظاهر في الكتالوج' : 'تم إخفاء المنتج. سيكون موجود في أسفل هذه القائمة');
+      }).then(function () { el.disabled = false; });
+    },
+    show: function (el) {
+      var code = el.getAttribute('data-code'), p = S.products.filter(function (x) { return x.code === code; })[0], on = !p.show;
+      el.disabled = true;
+      run('t.show', { code: code, on: on }, function () {
+        updateLocal(code, function (x) { x.show = on; });
+        keepRender();
+        N.toast(on ? 'السعر هيظهر في الكتالوج (' + code + ')' : 'السعر اختفى من الكتالوج (' + code + ')');
+      }, function (r) { el.disabled = false; N.toastErr(r && r.err === 'flash' ? 'المنتج في ناي فلاش النهارده' : GENERIC); });
+    },
+    price: function (el) {
+      var code = el.getAttribute('data-code'), p = S.products.filter(function (x) { return x.code === code; })[0];
+      var v = N.toEn(S.drafts[code] || '').replace(/[^0-9]/g, '').replace(/^0+/, '');
+      if (!v) return;
+      var first = !p.price;
+      N.modal('<p class="ttl">' + (first ? 'لقد طلبتي إدخال السعر «' + v + ' جنيه» لأول مرة. هل أنتِ متأكدة؟' : 'لقد طلبتي تحديث السعر إلى «' + v + ' جنيه». هل أنتِ متأكدة؟') + '</p>' +
+        '<p class="sub">المنتج <span dir="ltr" style="color:var(--p)">' + esc(code) + '</span>. ' + (first ? 'المنتج لسه من غير سعر، والسعر هيظهر للعميلات في الكتالوج.' : 'السعر الحالي ' + esc(p.price) + ' جنيه، والجديد هيظهر للعميلات في الكتالوج.') + '</p>', [
+        { t: 'متأكدة، حدث السعر', c: 'p', f: function () {
+          run('t.price', { code: code, price: v }, function (r) {
+            updateLocal(code, function (x) { x.price = r.price; x.raisedToday = r.raisedToday; });
+            delete S.drafts[code]; keepRender();
+            N.toast('تم تحديث سعر ' + code + ' في الكتالوج: ' + r.price + ' جنيه');
+          });
+        } },
+        { t: 'إلغاء', c: 'w' }
+      ]);
+    },
+    del: function (el) {
+      var code = el.getAttribute('data-code');
+      N.modal('<p class="ttl">متأكدة إنك عايزة تحذفي المنتج <span dir="ltr" style="color:var(--p)">' + esc(code) + '</span>؟</p><p class="sub">الحذف نهائي ومش هيرجع، وكوده مش هيتستخدم تاني. لو عايزة تخفيه بس، خليه «غير متوفر».</p>', [
+        { t: 'نعم، حذف نهائي', c: 'red', f: function () {
+          run('t.del', { code: code }, function () {
+            S.products = S.products.filter(function (x) { return x.code !== code; });
+            if (flashCode() === code) S.offer = null;
+            keepRender(); N.toast('تم حذف المنتج ' + code);
+          });
+        } },
+        { t: 'اخفيه بس (غير متوفر)', c: 'w', f: function () {
+          run('t.avail', { code: code, on: false }, function () {
+            updateLocal(code, function (x) { x.avail = false; });
+            if (flashCode() === code) S.offer = null;
+            keepRender(); N.toast('تم إخفاء المنتج. سيكون موجود في أسفل هذه القائمة');
+          });
+        } },
+        { t: 'إلغاء', c: 'w' }
+      ]);
+    },
+    fgo: function (el) {
+      var code = el.getAttribute('data-code'), d = +(S.flashPick[code] || 0);
+      if (!d) { S.flashErr = {}; S.flashErr[code] = true; keepRender(); return; }
+      S.flashErr = {};
+      var p = S.products.filter(function (x) { return x.code === code; })[0], np = Math.floor(+p.price * (100 - d) / 100);
+      N.modal('<p class="ttl" style="color:var(--flash)">تأكيد ناي فلاش</p><p style="font-size:15px;font-weight:700">' + esc(p.desc) + ' <span class="pill">' + esc(code) + '</span></p>' +
+        '<div class="row" style="align-items:baseline"><span class="strike">' + esc(p.price) + ' جنيه</span><span style="color:var(--red);font-weight:700" dir="ltr">-\' + d + \'%</span></div>' +
+        '<p style="font-size:18px">السعر الجديد: <b style="color:var(--pd)">' + np + ' جنيه</b></p><p class="sub">العرض هيظهر للعميلات دلوقتي، وهينتهي الساعة 12 بالليل.</p>', [
+        { t: 'نعم، متأكدة', c: 'p', f: function () {
+          run('t.flash', { code: code, disc: d }, function (r) { S.offer = r.offer; S.flashPick = {}; keepRender(); N.toast('المنتج دخل ناي فلاش لحد الساعة 12 بالليل'); },
+            function (r) { N.toastErr(r && r.err === 'raised' ? 'لقد رفعتي سعر المنتج النهاردة. تقدري تضيفيه لناي فلاش بعد الساعة 12 بالليل.' : r && r.err === 'has' ? 'عندك منتج في ناي فلاش النهارده بالفعل' : GENERIC); reload().then(keepRender); });
+        } },
+        { t: 'إلغاء', c: 'w' }
+      ]);
+    },
+    fcancel: function () {
+      var o = S.offer, p = S.products.filter(function (x) { return x.code === o.code; })[0] || { desc: '' };
+      N.modal('<p class="ttl">إلغاء من ناي فلاش</p><p style="font-size:15px;font-weight:700">' + esc(p.desc) + ' <span class="pill">' + esc(o.code) + '</span></p>' +
+        '<div class="row" style="align-items:baseline"><span class="strike">' + o.old + ' جنيه</span><span style="color:var(--red);font-weight:700" dir="ltr">-\' + o.disc + \'%</span><b style="color:var(--pd)">' + o.price + ' جنيه</b></div>' +
+        '<p class="sub">المنتج هيخرج من ناي فلاش دلوقتي، ويفضل في قسمه بسعره العادي ' + o.old + ' جنيه.</p>', [
+        { t: 'نعم، متأكدة', c: 'red', f: function () { run('t.flashCancel', {}, function () { S.offer = null; keepRender(); N.toast('المنتج خرج من ناي فلاش'); }); } },
+        { t: 'رجوع', c: 'w' }
+      ]);
+    }
+  });
+  app.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t.id === 'fdesc' || t.id === 'fdet') {
+      var v = N.toEn(t.value); if (v !== t.value) { var pos = t.selectionStart; t.value = v; t.setSelectionRange(pos, pos); }
+      if (t.id === 'fdesc') S.form.desc = v; else S.form.details = v;
+      S.form.dirty = true; refreshForm();
+    }
+    if (t.hasAttribute('data-price')) {
+      var code = t.getAttribute('data-price'), val = N.toEn(t.value).replace(/[^0-9]/g, '');
+      if (val !== t.value) t.value = val;
+      S.drafts[code] = val;
+      var p = S.products.filter(function (x) { return x.code === code; })[0];
+      var btn = t.closest('.card').querySelector('[data-act="price"]');
+      btn.disabled = !(val && +val > 0 && val.replace(/^0+/, '') !== String(p.price));
+    }
+  });
+  app.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.id === 'fcat') { S.form.cat = t.value; S.form.sub = ''; S.form.dirty = true; keepRender(); }
+    if (t.id === 'fsub') { S.form.sub = t.value; S.form.dirty = true; refreshForm(); }
+    if (t.hasAttribute('data-disc')) { S.flashPick[t.getAttribute('data-disc')] = t.value; S.flashErr = {}; keepRender(); }
+  });
+  window.addEventListener('beforeunload', function (e) { if (S.screen === 'form' && S.form && S.form.dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+  // ------------- start: logo screen until her data arrives, at least 1 second -------------
+  // a different link pasted into the same tab: start again with it
+  window.addEventListener('hashchange', function () { if (location.hash.replace(/^#/, '') !== KEY) location.reload(); });
+  if (!KEY || KEY.length < 10) { stopped(); return; }
+  var t0 = Date.now();
+  reload().then(function () {
+    setTimeout(function () { S.screen = 'home'; render(); }, Math.max(0, 1000 - (Date.now() - t0)));
+  }).catch(function (e) {
+    if (e && e.message === 'link') return;
+    setTimeout(function () {
+      view.innerHTML = '<section class="screen"><div class="empty"><p class="ttl">تعذر التحميل</p><p class="muted">اتأكدي من الإنترنت وجربي تاني.</p><button type="button" class="btn p big" onclick="location.reload()">حاولي مرة أخرى</button></div></section>';
+    }, Math.max(0, 1000 - (Date.now() - t0)));
+  });
+})();
