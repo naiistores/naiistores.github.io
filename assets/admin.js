@@ -9,6 +9,7 @@
 
   var call = function (a, data) { return N.api(a, Object.assign({ k: KEY }, data || {})); };
   var denied = function () {
+    window.NAII_STARTED = true;
     try { localStorage.removeItem('naii_admin'); } catch (e) { }
     view.innerHTML = '<section class="screen"><div class="empty" style="padding:32px"><h1 style="margin:0;font-size:26px;line-height:1.6">هذا الرابط لا يعمل حالياً</h1>' +
       '<p style="margin:0;font-size:18px;color:var(--mut);line-height:1.8">رابط الإدارة الصحيح محفوظ في جدول جوجل، تبويب Settings، سطر admin_url.</p></div></section>';
@@ -369,6 +370,12 @@
   if (!KEY || KEY.length < 16) { denied(); return; }
   // the last list kept on this phone shows at once; the fresh one replaces it when it arrives
   try { S.data = JSON.parse(localStorage.getItem('naii_admin') || 'null'); } catch (e) { }
-  render();
+  // a kept list this page can't draw (left by an older version) is dropped, never a stuck spinner
+  try { render(); } catch (e) {
+    S.data = null;
+    try { localStorage.removeItem('naii_admin'); } catch (x) { }
+    render();
+  }
+  window.NAII_STARTED = true;
   loadList();
 })();

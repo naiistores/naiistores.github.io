@@ -4,8 +4,6 @@
 // Never make a "New deployment" in Apps Script: it changes this address (use Manage deployments > Edit > New version).
 var API_URL = 'https://script.google.com/macros/s/AKfycbwUQUAUYskEa4GSWj3EOik-WX3kHaeJJvEYMi8eECDM4pSHbtezQGPuToE-N8L0llin/exec';
 
-window.NAII_STARTED = true;
-
 var Naii = (function () {
   var D = {};
 
