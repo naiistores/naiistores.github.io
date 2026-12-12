@@ -1,0 +1,95 @@
+/* Naii Stores — shared look for the catalogue, tenant and admin pages */
+:root{
+  --p:#7B4FB0; --pd:#5E3A92; --pl:#EFE6FA; --pb:#D3C6E6; --line:#E6DDF2;
+  --bg:#FBF8FE; --ink:#1C1C1A; --mut:#55524B; --mut2:#6B675F;
+  --red:#B3261E; --red2:#9B2C1F; --wa:#25A244; --ok:#2E7D4F; --flash:#B03A8C; --grey:#B7AEC4;
+  --shadow-bar:0 5px 8px -1px rgba(0,0,0,.30);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#ECE6F2;color:var(--ink);font-family:'Cairo',system-ui,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font-family:inherit;color:inherit}
+input,select,textarea{font-size:16px}
+[hidden]{display:none!important}
+
+/* one phone-wide column, full height */
+.app{max-width:480px;margin:0 auto;height:100vh;height:100dvh;background:var(--bg);position:relative;overflow:hidden}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+.bar{position:relative;z-index:3;flex-shrink:0;background:#fff;border-bottom:1px solid var(--line);box-shadow:var(--shadow-bar);padding:12px 16px;display:flex;align-items:center;gap:10px}
+.bar.soft{background:var(--bg);border-bottom:none}
+.bar h1{margin:0;font-size:22px;font-weight:700;line-height:1.35}
+.bar .brandname{font-size:18px;font-weight:700;color:var(--p)}
+.bar .end{margin-inline-start:auto}
+.bottom{position:relative;z-index:3;flex-shrink:0;background:#fff;border-top:1px solid var(--line);box-shadow:0 -5px 8px -1px rgba(0,0,0,.30);padding:12px 16px 14px;display:flex;flex-direction:column;gap:8px}
+.scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px 20px;display:flex;flex-direction:column;gap:12px;position:relative}
+
+/* buttons: black 3D shadow, go down 2px when pressed */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;border:none;padding:0 16px;font-size:16px;font-weight:700;cursor:pointer;text-decoration:none;text-align:center;line-height:1.35;
+  box-shadow:0 3px 1px rgba(0,0,0,.28),0 6px 12px rgba(0,0,0,.22);transition:transform .08s ease,box-shadow .08s ease;-webkit-user-select:none;user-select:none}
+.btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 1px rgba(0,0,0,.28),0 2px 4px rgba(0,0,0,.18)}
+.btn:disabled,.btn.off{background:#CFC9D8!important;color:#fff!important;border-color:#CFC9D8!important;box-shadow:none;cursor:not-allowed}
+.btn.big{min-height:56px;font-size:19px;border-radius:14px}
+.btn.sm{min-height:44px;font-size:15px;padding:0 12px;border-radius:10px}
+.btn.full{width:100%}
+.btn.p{background:var(--p);color:#fff}
+.btn.pd{background:var(--pd);color:#fff}
+.btn.w{background:#fff;color:var(--pd);border:1.5px solid var(--p)}
+.btn.red{background:var(--red2);color:#fff}
+.btn.wred{background:#fff;color:var(--red);border:1.5px solid var(--red)}
+.btn.green{background:var(--ok);color:#fff}
+.btn.wa{background:var(--wa);color:#fff}
+.btn.flat{box-shadow:none}
+.home-btn svg{flex-shrink:0}
+
+/* switches */
+.switch{width:56px;height:44px;border:none;background:transparent;padding:0;cursor:pointer;display:flex;align-items:center;flex-shrink:0}
+.switch span{width:52px;height:30px;border-radius:999px;background:#B9B3A7;display:flex;align-items:center;justify-content:flex-end;padding:3px;transition:background .15s}
+.switch span::after{content:"";width:24px;height:24px;border-radius:50%;background:#fff}
+.switch[aria-checked="true"] span{background:var(--p);justify-content:flex-start}
+.switch:disabled{opacity:.5;cursor:not-allowed}
+
+/* forms */
+.field{display:flex;flex-direction:column;gap:6px}
+.field>label,.lbl{font-size:16px;font-weight:700}
+.inp{font-size:16px;background:#fff;border:1.5px solid var(--pb);border-radius:12px;min-height:48px;padding:0 14px;width:100%;outline:none}
+textarea.inp{padding:8px 14px;line-height:1.7;resize:none}
+.inp:focus{border-color:var(--p)}
+.inp.bad{border-color:var(--red)}
+.inp:disabled{background:#F1EEF5;color:var(--mut2)}
+.hint{font-size:13.5px;color:var(--mut2);line-height:1.6}
+.err{font-size:14px;color:var(--red);font-weight:700;line-height:1.6}
+.row{display:flex;align-items:center;gap:8px}
+.between{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.col{display:flex;flex-direction:column;gap:4px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}
+.card.framed{border:2px solid var(--pd)}
+.pill{display:inline-block;align-self:flex-start;font-size:13.5px;font-weight:700;color:var(--p);background:var(--pl);border-radius:6px;padding:1px 8px;direction:ltr;unicode-bidi:isolate}
+.muted{color:var(--mut)}
+.center{text-align:center}
+.strike{text-decoration:line-through;color:#8A857C}
+
+/* pop-ups and green messages stay above every bar */
+.modal{position:absolute;inset:0;z-index:50;background:rgba(40,20,70,.55);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal .box{background:#fff;border-radius:18px;padding:22px;width:100%;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.modal .box p{margin:0}
+.modal .ttl{font-size:18px;font-weight:700;line-height:1.7}
+.modal .sub{font-size:14px;color:var(--mut);line-height:1.7}
+.toast{position:absolute;left:16px;right:16px;bottom:24px;z-index:60;background:var(--ok);color:#fff;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:700;text-align:center;line-height:1.6;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.copybox{background:#F3ECFB;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.7;-webkit-user-select:all;user-select:all;white-space:pre-wrap;word-break:break-all;text-align:right}
+
+/* round purple down-arrow while there is more to scroll */
+.down{position:sticky;bottom:8px;align-self:center;margin:-44px auto 0;z-index:5;width:44px;height:44px;flex-shrink:0;border-radius:50%;border:none;background:var(--p);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 3px 1px rgba(0,0,0,.28),0 6px 12px rgba(0,0,0,.22)}
+.down:active{transform:translateY(2px)}
+
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--pl);border-top-color:var(--p);animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* photos: square, light box when missing, never a broken icon */
+.ph{aspect-ratio:1/1;background:#F4F0F8;display:block;width:100%;object-fit:cover}
+.ph.broken{visibility:hidden}
+.phwrap{position:relative;background:#F4F0F8;overflow:hidden}
+.fbadge{position:absolute;top:8px;right:8px;background:#fff;border:2px solid #D32F2F;color:#C62828;border-radius:4px;padding:0 6px;font-size:13.5px;font-weight:700;line-height:1.6;white-space:nowrap}
+.fpill{display:inline-flex;align-items:center;gap:3px;background:var(--flash);color:#fff;border-radius:999px;padding:0 8px 0 6px;font-size:13.5px;font-weight:700;white-space:nowrap}
+
+/* light rose twill fabric (customer first page and admin tenants list only) */
+.twill,.twill-bg,.twill-bg .scroll{background-color:#F6E8E9;background-image:url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2216%22%20height%3D%2216%22%3E%3Crect%20width%3D%2216%22%20height%3D%2216%22%20fill%3D%22%23F6E8E9%22/%3E%3Cg%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-dasharray%3D%225.431%202.112%22%3E%3Cpath%20d%3D%22M-16%20-8L32%20-56M-16%200L32%20-48M-16%208L32%20-40M-16%2016L32%20-32M-16%2024L32%20-24M-16%2032L32%20-16M-16%2040L32%20-8M-16%2048L32%200%22%20stroke%3D%22%238E4A5A%22%20stroke-width%3D%222.4%22%20opacity%3D%220.1%22%20transform%3D%22translate%28.7%20.7%29%22/%3E%3Cpath%20d%3D%22M-16%20-8L32%20-56M-16%200L32%20-48M-16%208L32%20-40M-16%2016L32%20-32M-16%2024L32%20-24M-16%2032L32%20-16M-16%2040L32%20-8M-16%2048L32%200%22%20stroke%3D%22%23C47F8E%22%20stroke-width%3D%222.4%22%20opacity%3D%220.2%22/%3E%3Cpath%20d%3D%22M-16%20-8L32%20-56M-16%200L32%20-48M-16%208L32%20-40M-16%2016L32%20-32M-16%2024L32%20-24M-16%2032L32%20-16M-16%2040L32%20-8M-16%2048L32%200%22%20stroke%3D%22%23FFFFFF%22%20stroke-width%3D%22.8%22%20opacity%3D%220.55%22%20transform%3D%22translate%28-.6%20-.6%29%22/%3E%3C/g%3E%3C/svg%3E')}

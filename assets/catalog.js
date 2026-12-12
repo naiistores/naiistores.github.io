@@ -1,0 +1,454 @@
+/* Naii Stores — customer catalogue (read-only catalogue + cart + WhatsApp order). */
+(function () {
+  var N = Naii, esc = N.esc;
+  var app = document.getElementById('app');
+  var view = document.getElementById('view');
+  var S = { data: null, cats: [], prods: {}, list: [], scroll: {}, copied: false, sending: false, fresh: true };
+
+  // ---------------- statistics (batched, sent when she leaves) ----------------
+  var A = (function () {
+    var q = [], vid = '', isNew = false, t0 = Date.now(), pages = 0, taps = 0, startedCart = false;
+    try { vid = localStorage.getItem('naii_vid') || ''; if (!vid) { isNew = true; vid = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('naii_vid', vid); } } catch (e) { vid = 'x' + Math.random().toString(36).slice(2); }
+    var ua = navigator.userAgent;
+    var dev = /iPhone|iPad|iPod/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : 'Computer';
+    var br = /FBAN|FBAV/.test(ua) ? 'Facebook' : /Instagram/.test(ua) ? 'Instagram' : /WhatsApp/.test(ua) ? 'WhatsApp' : /SamsungBrowser/.test(ua) ? 'Samsung' : /CriOS|Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : 'Other';
+    var send = function (mobile) {
+      if (!q.length || API_URL.indexOf('http') !== 0) return;
+      var body = JSON.stringify({ a: 'stats', ev: q.splice(0, q.length), vid: vid, isNew: isNew, dev: dev, br: br, scr: screen.width + 'x' + screen.height, m: mobile || '' });
+      try { if (navigator.sendBeacon && navigator.sendBeacon(API_URL, new Blob([body], { type: 'text/plain' }))) return; } catch (e) { }
+      try { fetch(API_URL, { method: 'POST', body: body, keepalive: true }); } catch (e) { }
+    };
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') { q.push(['leave', Math.round((Date.now() - t0) / 1000), pages, taps, Date.now()]); send(); }
+    });
+    document.addEventListener('click', function () { taps++; }, true);
+    return {
+      ev: function (name, a, b, c) { q.push([name, a == null ? '' : a, b == null ? '' : b, c == null ? '' : c, Date.now()]); },
+      page: function () { pages++; },
+      cartStart: function () { if (!startedCart) { startedCart = true; A.ev('cart_start'); } },
+      flush: send,
+      inApp: /FBAN|FBAV|Instagram|Line\/|TikTok|Snapchat|musical_ly|; wv\)/.test(ua)
+    };
+  })();
+
+  // ---------------- cart (kept on the phone until 12 midnight) ----------------
+  var localDay = function () { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  var C = { day: localDay(), items: {}, snap: {}, note: '' };
+  var Me = { name: '', phone: '' };
+  try {
+    var saved = JSON.parse(localStorage.getItem('naii_cart') || 'null');
+    if (saved && saved.day === C.day) C = Object.assign(C, saved);
+    Me = Object.assign(Me, JSON.parse(localStorage.getItem('naii_me') || '{}'));
+  } catch (e) { }
+  var saveCart = function () { try { localStorage.setItem('naii_cart', JSON.stringify(C)); } catch (e) { } };
+  var saveMe = function () { try { localStorage.setItem('naii_me', JSON.stringify(Me)); } catch (e) { } };
+  var midnightCheck = function () {
+    if (C.day !== localDay()) { C = { day: localDay(), items: {}, snap: {}, note: '' }; saveCart(); render(); }
+  };
+  setInterval(midnightCheck, 60000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') midnightCheck(); });
+
+  var qty = function (code) { return C.items[code] || 0; };
+  var setQty = function (code, n) {
+    n = Math.max(0, n);
+    if (n > 0 && !qty(code)) { A.ev('add', code, (S.prods[code] || {}).brand); A.cartStart(); }
+    if (n === 0 && qty(code)) A.ev('remove', code);
+    if (n) { C.items[code] = n; var p = S.prods[code]; if (p) C.snap[code] = [p.bname, p.desc]; } else { delete C.items[code]; delete C.snap[code]; }
+    saveCart();
+  };
+  var plural = function (n, one, few, many) { return n === 1 ? '1 ' + one : (n >= 2 && n <= 10 ? n + ' ' + few : n + ' ' + many); };
+  var cartLabel = function () {
+    var codes = Object.keys(C.items), pieces = codes.reduce(function (a, c) { return a + C.items[c]; }, 0);
+    return 'طلبي (' + plural(codes.length, 'منتج', 'منتجات', 'منتج') + ' · ' + plural(pieces, 'قطعة', 'قطع', 'قطعة') + ')';
+  };
+  var cartBar = function (small) {
+    if (!Object.keys(C.items).length) return '';
+    return '<a href="#cart" class="cartbar' + (small ? ' sm' : '') + '"><span>' + cartLabel() + '</span><span>مراجعة الطلب ‹</span></a>';
+  };
+
+  // ---------------- data ----------------
+  var priceOf = function (p) { return p.flash ? p.flash[0] : (p.price ? +p.price : 0); };
+  var useData = function (d) {
+    S.data = d;
+    S.cats = d.cats || [];
+    S.prods = {};
+    S.list = (d.p || []).map(function (a) {
+      var p = { code: a[0], brand: a[1], bname: (d.names || {})[a[1]] || a[1], desc: a[2], price: a[3], details: a[4], cat: a[5], sub: a[6], thumb: a[7], full: a[8], added: a[9] || '' };
+      var f = d.flashOpen && d.flash && d.flash[p.code];
+      if (f && p.price) p.flash = [+f[0], +f[1]];
+      S.prods[p.code] = p;
+      return p;
+    });
+  };
+  /** Brands take turns (one product from each, then repeat); newest first inside a brand. */
+  var interleave = function (items) {
+    var groups = {}, order = (S.data.brands || []).slice();
+    items.forEach(function (p) { (groups[p.brand] = groups[p.brand] || []).push(p); if (order.indexOf(p.brand) < 0) order.push(p.brand); });
+    Object.keys(groups).forEach(function (b) {
+      groups[b].sort(function (x, y) { return x.added < y.added ? 1 : x.added > y.added ? -1 : (parseInt(y.code.split('-').pop(), 10) || 0) - (parseInt(x.code.split('-').pop(), 10) || 0); });
+    });
+    var out = [], more = true;
+    for (var i = 0; more; i++) {
+      more = false;
+      order.forEach(function (b) { if (groups[b] && groups[b][i]) { out.push(groups[b][i]); more = true; } });
+    }
+    return out;
+  };
+  var flashList = function () { return interleave(S.list.filter(function (p) { return p.flash; })); };
+
+  // ---------------- routing (the phone back button returns inside the catalogue) ----------------
+  var route = function () {
+    var h = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+    var m;
+    if (!h) return { name: 'home' };
+    if (h === 'cart') return { name: 'cart' };
+    if (h === 'flash') return { name: 'flash' };
+    if ((m = /^c\/(\d+)(?:\/(\d+))?$/.exec(h))) return { name: 'cat', c: +m[1], s: m[2] == null ? -1 : +m[2] };
+    if ((m = /^p\/(.+)$/.exec(h))) return { name: 'product', code: m[1] };
+    if ((m = /^ph\/(.+)$/.exec(h))) return { name: 'photo', code: m[1] };
+    return { name: 'home' };
+  };
+  // depth = how many catalogue pages are behind this one in the phone's history
+  var depth = 0, replacing = false;
+  try { history.replaceState({ d: 0 }, ''); } catch (e) { }
+  var back = function () { if (depth > 0) history.back(); else location.hash = ''; };
+  var swap = function (hash) { replacing = true; location.replace(hash); };
+  var lastKey = '';
+  window.addEventListener('hashchange', function () {
+    var st = history.state;
+    if (replacing) { replacing = false; try { history.replaceState({ d: depth }, ''); } catch (e) { } }
+    else if (st && st.d != null) depth = st.d;
+    else { depth++; try { history.replaceState({ d: depth }, ''); } catch (e) { } }
+    render();
+  });
+
+  // ---------------- screens ----------------
+  var IC = ['ci0', 'ci1', 'ci2', 'ci3', 'ci4', 'ci5', 'ci6', 'ci7', 'ci8', 'ci9', 'ci10', 'ci11'];
+  var catName = function (n) { return n === 'مأكولات مبردة ومجمدة' ? 'مأكولات<br>مبردة ومجمدة' : esc(n); };
+  var arDate = function () {
+    var o = {};
+    try {
+      new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).formatToParts(new Date()).forEach(function (x) { o[x.type] = x.value; });
+      return o.weekday + ' ' + N.toEn(o.day) + ' ' + o.month;
+    } catch (e) { return ''; }
+  };
+
+  var homeHeader = function () {
+    return '<header class="hhead"><div class="col" style="gap:2px;min-width:0"><span class="hname">ناي ستورز</span><span class="htoday">كتالوج النهارده</span><span class="hdate">' + esc(arDate()) + '</span></div>' +
+      '<img src="assets/img/logo.webp" alt="شعار ناي ستورز" width="100" height="100" class="hlogo"></header>';
+  };
+
+  var screenHome = function (state) {
+    var body = '';
+    if (state === 'loading' || state === 'retry') {
+      body = '<div class="loadbox"><div class="spin"></div><p>' + (state === 'retry' ? 'تعذر الاتصال، نحاول مرة ثانية تلقائياً…' : 'جاري تحميل كتالوج النهارده…') + '</p></div>';
+    } else if (state === 'fail') {
+      body = '<div class="loadbox"><p class="ttl">تعذر تحميل الكتالوج</p><p>اتأكدي من الإنترنت وجربي تاني.</p><button type="button" class="btn p big" data-act="reload">حاولي مرة أخرى</button></div>';
+    } else {
+      body = '<div class="cats">' + S.cats.map(function (c, i) {
+        return '<a class="catcard" href="#c/' + i + '"><span class="ci ' + (IC[i] || '') + '" aria-hidden="true"></span><span>' + catName(c.n) + '</span></a>';
+      }).join('') + '</div>';
+      if (flashList().length) body += '<a class="nf" href="#flash" aria-label="ناي فلاش: عرض اليوم الواحد"><img src="' + FLASH_IMG + '" alt="ناي فلاش، عرض اليوم الواحد، تسوقي الآن"></a>';
+    }
+    return '<section class="screen">' + homeHeader() + '<div class="scroll twill" id="sc">' + body + '</div>' +
+      (state === 'ok' && Object.keys(C.items).length ? '<div class="cartwrap">' + cartBar() + '</div>' : '') + '</section>';
+  };
+
+  var card = function (p) {
+    var n = qty(p.code);
+    var price = p.flash ? '<span class="pr"><b>' + p.flash[0] + ' جنيه</b> <span class="strike">' + esc(p.price) + ' جنيه</span></span>'
+      : (p.price ? '<span class="pr"><b>' + esc(p.price) + ' جنيه</b></span>' : '');
+    return '<div class="pcard" data-code="' + esc(p.code) + '">' +
+      '<a class="phwrap" href="#p/' + encodeURIComponent(p.code) + '" aria-label="فتح صفحة المنتج"><img class="ph" loading="lazy" src="' + N.photo(p.thumb, 400) + '" alt="">' +
+      (p.flash ? '<span class="fbadge">ناي فلاش <span dir="ltr">-' + p.flash[1] + '%</span></span>' : '') + '</a>' +
+      '<div class="pinfo"><a class="plink" href="#p/' + encodeURIComponent(p.code) + '"><span class="pbrand">' + esc(p.bname) + '</span><span class="pdesc">' + esc(p.desc) + '</span>' + price + '</a>' +
+      '<span class="pill">' + esc(p.code) + '</span></div>' +
+      '<div class="pact">' + (n ? stepper(p.code, n) : '<button type="button" class="btn p sm full" data-act="add" data-code="' + esc(p.code) + '">أضيفي للطلب</button>') + '</div></div>';
+  };
+  var stepper = function (code, n, label, cls) {
+    return '<div class="stepper' + (cls ? ' ' + cls : '') + '"><button type="button" class="step" data-act="plus" data-code="' + esc(code) + '" aria-label="زيادة">+</button><span>' + (label || '') + n +
+      '</span><button type="button" class="step" data-act="minus" data-code="' + esc(code) + '" aria-label="إنقاص">−</button></div>';
+  };
+
+  var screenCat = function (r) {
+    var cat = S.cats[r.c];
+    if (!cat) { location.hash = ''; return ''; }
+    var sub = r.s >= 0 ? cat.subs[r.s] : null;
+    var items = interleave(S.list.filter(function (p) { return p.cat === cat.n && (sub == null || p.sub === sub); }));
+    var head = '<span class="brandname">ناي ستورز</span>' + (sub == null ? N.homeBtn('home')
+      : '<button type="button" class="btn w sm end" data-act="allcat">' + (cat.n === 'ملابس' ? 'رجوع لكل الملابس' : 'رجوع لكل القسم') + '</button>');
+    var chips = '';
+    if (cat.subs.length) {
+      var all = [{ i: -1, t: 'الكل' }].concat(cat.subs.map(function (t, i) { return { i: i, t: t }; }));
+      var half = all.length > 4 ? Math.ceil(all.length / 2) : all.length;
+      var chip = function (x) { return '<button type="button" class="chip' + (x.i === r.s ? ' on' : '') + '" data-act="sub" data-i="' + x.i + '">' + esc(x.t) + '</button>'; };
+      chips = '<div class="chipsbox"><div class="strip" id="strip"><div class="rows"><div class="crow">' + all.slice(0, half).map(chip).join('') + '</div>' +
+        (half < all.length ? '<div class="crow">' + all.slice(half).map(chip).join('') + '</div>' : '') + '</div></div>' +
+        '<button type="button" class="sarrow next" data-act="snext" aria-label="أزرار أكتر" hidden><span>‹</span></button>' +
+        '<button type="button" class="sarrow prev" data-act="sprev" aria-label="رجوع لأول الأزرار" hidden><span>›</span></button></div>';
+    }
+    var body = '<div class="listhead"><h2>' + esc(sub || cat.n) + '</h2><span>' + items.length + ' منتج</span></div>';
+    if (!items.length) {
+      if (S.fresh) A.ev('empty', cat.n, sub || '');
+      body += '<div class="empty"><p>لا توجد منتجات في هذا القسم الآن</p>' + (sub == null ? N.homeBtn('home').replace(' end', '') : '<button type="button" class="btn w" data-act="allcat">عرض كل القسم</button>') + '</div>';
+    } else body += '<div class="grid">' + items.map(card).join('') + '</div>';
+    return '<section class="screen"><div class="bar col" style="align-items:stretch;gap:8px"><div class="row">' + head + '</div>' + chips + '</div>' +
+      '<div class="scroll" id="sc">' + body + '</div>' + (Object.keys(C.items).length ? '<div class="cartwrap">' + cartBar() + '</div>' : '') + '</section>';
+  };
+
+  var screenFlash = function () {
+    var items = flashList();
+    var body = '<div class="listhead"><h2 style="color:var(--flash)">' + N.icons.bolt + ' ناي فلاش</h2><span>' + items.length + ' عرض</span></div>' +
+      '<p class="fnote">عروض النهارده لحد الساعة 12 بالليل، أو لحد ما الكمية تخلص.</p>' +
+      (items.length ? '<div class="grid">' + items.map(card).join('') + '</div>' : '<div class="empty"><p>مفيش عروض دلوقتي</p></div>');
+    return '<section class="screen"><div class="bar"><span class="brandname">ناي ستورز</span>' + N.homeBtn('home') + '</div><div class="scroll" id="sc">' + body + '</div>' +
+      (Object.keys(C.items).length ? '<div class="cartwrap">' + cartBar() + '</div>' : '') + '</section>';
+  };
+
+  var screenProduct = function (r) {
+    var p = S.prods[r.code];
+    var head = '<div class="bar"><span class="brandname">ناي ستورز</span><button type="button" class="btn w sm end" data-act="back">رجوع للقائمة ›</button></div>';
+    if (!p) return '<section class="screen">' + head + '<div class="scroll"><div class="empty"><p>هذا المنتج لم يعد متاحاً</p><button type="button" class="btn w" data-act="back">رجوع</button></div></div></section>';
+    if (S.fresh) A.ev('view', p.code, p.brand);
+    var n = qty(p.code);
+    var price = p.flash ? '<div class="row" style="align-items:baseline;gap:10px"><span class="bigprice">' + p.flash[0] + ' جنيه</span><span class="strike" style="font-size:16px">' + esc(p.price) + ' جنيه</span></div>'
+      : (p.price ? '<span class="bigprice">' + esc(p.price) + ' جنيه</span>' : '');
+    return '<section class="screen">' + head + '<div class="scroll" id="sc">' +
+      '<a class="phwrap bigph" href="#ph/' + encodeURIComponent(p.code) + '" aria-label="تكبير الصورة"><img class="ph" src="' + N.photo(p.thumb, 400) + '" data-full="' + N.photo(p.full, 1080) + '" alt="">' +
+      (p.flash ? '<span class="fbadge">ناي فلاش <span dir="ltr">-' + p.flash[1] + '%</span></span>' : '') + '<span class="zoomhint">اضغطي لتكبير الصورة</span></a>' +
+      '<span class="pbrand" style="font-size:22px">' + esc(p.bname) + '</span><p class="pdesc" style="font-size:18px;margin:0">' + esc(p.desc) + '</p>' + price +
+      '<span class="pill" style="font-size:14px;padding:2px 12px">' + esc(p.code) + '</span>' +
+      (p.details ? '<div class="card col"><span style="font-size:14px;font-weight:700;color:var(--pd)">تفاصيل إضافية</span><p style="margin:0;font-size:15px;line-height:1.8;color:#3A3935">' + esc(p.details) + '</p></div>' : '') +
+      '</div><div class="bottom">' + (n ? stepper(p.code, n, 'في طلبك: ', 'big')
+        : '<button type="button" class="btn p big full" data-act="add" data-code="' + esc(p.code) + '">أضيفي للطلب</button>') + cartBar(true) + '</div></section>';
+  };
+
+  var screenPhoto = function (r) {
+    var p = S.prods[r.code];
+    if (p && S.fresh) A.ev('photo', p.code);
+    return '<section class="screen photo" data-act="back">' + (p ? '<img src="' + N.photo(p.full, 1080) + '" alt="">' : '') + '</section>';
+  };
+
+  // ---------------- cart ----------------
+  var orderNumber = function () { return N.toEn(S.data.orders || '').replace(/[^0-9]/g, ''); };
+  var buildCart = function () {
+    var lines = Object.keys(C.items).map(function (code) {
+      var p = S.prods[code], snap = C.snap[code] || ['', ''];
+      return { code: code, qty: C.items[code], p: p, brand: p ? p.bname : snap[0], desc: p ? p.desc : snap[1], gone: !p };
+    });
+    var name = (Me.name || '').trim(), phone = N.toEn(Me.phone || '').replace(/[^0-9]/g, '');
+    var msg = ['طلب جديد من كتالوج ناي', '*الاسم:* ' + name, '*الموبايل:* ' + phone, ''].concat(lines.filter(function (l) { return !l.gone; }).map(function (l) {
+      var pr = priceOf(l.p);
+      return l.qty + ' × ' + l.brand + ' - ' + l.desc + (pr ? ' - ' + pr + ' جنيه' : '') + ' (' + l.code + ')';
+    }));
+    var note = (C.note || '').trim();
+    if (note) msg = msg.concat(['', '*ملاحظة العميل:* ' + note]);
+    msg = msg.join('\n');
+    var num = orderNumber();
+    var url = 'https://wa.me/20' + num.slice(1) + '?text=' + encodeURIComponent(msg);
+    var st = {
+      lines: lines, msg: msg, url: url, name: name, phone: phone,
+      missing: !name || !N.mobileOk(phone), gone: lines.some(function (l) { return l.gone; }),
+      noNumber: !N.mobileOk(num), noteWords: N.words(C.note), noteOver: N.words(C.note) > 15
+    };
+    st.big = url.length > (+S.data.waMax || 8000);
+    st.copyOff = st.missing || st.gone || st.noNumber || st.noteOver;
+    st.sendOff = st.copyOff || st.big;
+    return st;
+  };
+
+  var cartLine = function (l) {
+    var p = l.p, pr = '';
+    if (p && p.flash) pr = '<div class="col" style="align-items:flex-start;gap:3px"><span><span class="strike" style="font-size:13.5px">' + esc(p.price) + ' جنيه</span> <b class="cprice">' + p.flash[0] + ' جنيه</b></span><span class="fpill">' + N.icons.bolt + 'ناي فلاش</span></div>';
+    else if (p && p.price) pr = '<b class="cprice">' + esc(p.price) + ' جنيه</b>';
+    return '<div class="cline' + (l.gone ? ' gone' : '') + '"><div class="between"><div class="row" style="flex-wrap:wrap;min-width:0"><span class="pbrand" style="font-size:16px">' + esc(l.brand) + '</span><span class="pill">' + esc(l.code) + '</span></div>' +
+      '<button type="button" class="btn wred sm delbtn" data-act="rm" data-code="' + esc(l.code) + '" aria-label="حذف المنتج من الطلب">' + N.icons.bin + 'حذف</button></div>' +
+      '<span style="font-size:14px;line-height:1.6">' + esc(l.desc) + '</span>' +
+      (l.gone ? '<span class="gonemsg">هذا المنتج لم يعد متاحاً. احذفيه لإكمال الطلب.</span>' :
+        '<div class="between">' + (pr || '<span></span>') + '<div class="stepper cstep"><button type="button" class="step" data-act="plus" data-code="' + esc(l.code) + '" aria-label="زيادة">+</button><span>' + l.qty +
+        '</span><button type="button" class="step" data-act="minus1" data-code="' + esc(l.code) + '" aria-label="إنقاص">−</button></div></div>') + '</div>';
+  };
+
+  var screenCart = function () {
+    var st = buildCart();
+    var head = '<div class="bar"><h1 style="font-size:20px;color:var(--pd)">طلبي</h1><button type="button" class="btn w sm end" data-act="shop">رجوع للتسوق</button></div>';
+    if (!st.lines.length) {
+      return '<section class="screen">' + head + '<div class="scroll"><div class="empty"><p class="ttl">طلبك فاضي</p><p class="muted">اضغطي «أضيفي للطلب» على أي منتج يعجبك، وهتلاقيه هنا.</p>' +
+        '<button type="button" class="btn w" data-act="shop">رجوع للتسوق</button></div></div></section>';
+    }
+    if (S.fresh) { if (st.big) A.ev('big', st.lines.length); if (st.gone) A.ev('gone'); if (st.noNumber) A.ev('nonum'); }
+    var preview = st.msg.split('\n').map(function (ln) {
+      var m = /^\*([^*]+)\*(.*)$/.exec(ln);
+      return '<div class="mline">' + (m ? '<b>' + esc(m[1]) + '</b>' + esc(m[2]) : esc(ln)) + '</div>';
+    }).join('');
+    var body = '<span class="hint">طلبك محفوظ على الموبايل حتى الساعة 12 ليلاً (منتصف الليل)</span>' +
+      (A.inApp ? '<div class="note blue">افتحي الرابط من متصفح الموبايل (Chrome أو Safari) حتى يُحفظ طلبك ويفتح واتساب بسهولة.</div>' : '') +
+      (st.big ? '<div class="note yellow">طلبك كبير (' + st.lines.length + ' منتج مختلف). زر الإرسال المباشر مش بيشتغل مع الطلبات الكبيرة. اضغطي «إنسخي الطلب وابعتيه على واتساب»، وبعدين الصقيه في محادثة ناي واضغطي إرسال.</div>' : '') +
+      (st.noNumber ? '<div class="note redn">رقم استقبال الطلبات مش مضبوط دلوقتي. جربي تاني بعدين أو كلّمي ناي ستورز.</div>' : '') +
+      st.lines.map(cartLine).join('') +
+      '<div class="card col" style="gap:6px"><label for="onote" class="lbl" style="color:var(--pd)">ملاحظة على الطلب (اختياري)</label>' +
+      '<textarea id="onote" class="inp' + (st.noteOver ? ' bad' : '') + '" rows="2" placeholder="مثل: مقاس L للقميص، ومن غير شطة للمخلل" style="font-size:16px;background:var(--bg)">' + esc(C.note) + '</textarea>' +
+      '<span class="hint" id="ncount" style="' + (st.noteOver ? 'color:var(--red);font-weight:700' : '') + '">' + st.noteWords + '/15 كلمة' + (st.noteOver ? ' · الملاحظة 15 كلمة بس' : '') + '</span></div>' +
+      '<div class="card col" style="gap:8px"><span class="lbl" style="color:var(--pd)">بياناتك</span>' +
+      '<label class="field" style="font-size:14px;font-weight:700">الاسم<input id="mname" class="inp" type="text" autocomplete="name" placeholder="اكتبي اسمك هنا" value="' + esc(Me.name) + '" style="background:var(--bg)"></label>' +
+      '<label class="field" style="font-size:14px;font-weight:700">رقم الموبايل<input id="mphone" class="inp" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="مثال: 01012345678" value="' + esc(Me.phone) + '" style="background:var(--bg);text-align:right"></label>' +
+      '<span class="err" id="pherr"' + (st.phone.length >= 11 && !N.mobileOk(st.phone) ? '' : ' hidden') + '>رقم الموبايل 11 رقم ويبدأ بـ 01</span></div>' +
+      '<div class="wabox"><span style="font-size:14px;font-weight:700;color:#3B6B2A">هكذا ستظهر الرسالة في واتساب</span><div id="preview">' + preview + '</div></div>';
+    var copied = S.copied ? '<div class="copied" role="status"><b style="font-size:15px;color:var(--ok)">تم نسخ الطلب</b><span>افتحي واتساب وابعتيه لرقم طلبات ناي</span>' +
+      '<b dir="ltr" style="font-size:20px">' + esc(orderNumber()) + '</b><span class="hint">الصقي الرسالة في المحادثة، وبعدين اضغطي إرسال.</span></div>' : '';
+    return '<section class="screen">' + head + '<div class="scroll" id="sc">' + body + '</div><div class="bottom">' +
+      '<button type="button" class="btn wa big full" id="sendbtn" data-act="send"' + (st.sendOff || S.sending ? ' disabled' : '') + '>' + N.icons.send + '<span>' + (S.sending ? 'جاري فتح واتساب…' : 'إرسال الطلب على واتساب') + '</span></button>' +
+      '<button type="button" class="btn big full copybtn" id="copybtn" data-act="copy"' + (st.copyOff ? ' disabled' : '') + '>إنسخي الطلب وابعتيه على واتساب</button>' +
+      '<span class="err center" id="missing" style="font-size:16px"' + (st.missing ? '' : ' hidden') + '>اكتبي اسمك ورقم موبايلك لإرسال الطلب</span>' + copied + '</div></section>';
+  };
+
+  /** Updates the cart's live parts while typing, without rebuilding the screen (keeps the keyboard open). */
+  var refreshCartLive = function () {
+    var st = buildCart();
+    var $ = function (id) { return document.getElementById(id); };
+    if (!$('sendbtn')) return;
+    $('sendbtn').disabled = st.sendOff || S.sending;
+    $('copybtn').disabled = st.copyOff;
+    $('missing').hidden = !st.missing;
+    $('pherr').hidden = !(st.phone.length >= 11 && !N.mobileOk(st.phone));
+    $('mphone').classList.toggle('bad', st.phone.length >= 11 && !N.mobileOk(st.phone));
+    $('onote').classList.toggle('bad', st.noteOver);
+    var nc = $('ncount');
+    nc.textContent = st.noteWords + '/15 كلمة' + (st.noteOver ? ' · الملاحظة 15 كلمة بس' : '');
+    nc.style.color = st.noteOver ? 'var(--red)' : ''; nc.style.fontWeight = st.noteOver ? '700' : '';
+    $('preview').innerHTML = st.msg.split('\n').map(function (ln) {
+      var m = /^\*([^*]+)\*(.*)$/.exec(ln);
+      return '<div class="mline">' + (m ? '<b>' + esc(m[1]) + '</b>' + esc(m[2]) : esc(ln)) + '</div>';
+    }).join('');
+  };
+
+  var screenLocked = function () {
+    var num = orderNumber();
+    return '<section class="screen"><div class="locked"><img src="assets/img/logo.webp" alt="شعار ناي ستورز" width="120" height="120" class="hlogo" style="width:120px;height:120px">' +
+      '<p style="font-size:28px;font-weight:700;margin:0;line-height:1.5">كتالوج ناي ستورز مغلق للتعديلات</p><p style="font-size:21px;margin:0;color:var(--mut)">تواصلي مع ناي ستورز على واتساب</p>' +
+      (N.mobileOk(num) ? '<a class="btn wa big" href="https://wa.me/20' + num.slice(1) + '" target="_blank" rel="noopener">' + N.icons.send + 'تواصلي على واتساب</a>' : '') + '</div></section>';
+  };
+
+  // ---------------- render ----------------
+  var observer = null, farthest = 0, farKey = '';
+  var render = function () {
+    if (!S.data) return;
+    if (S.data.locked) { view.innerHTML = screenLocked(); return; }
+    var r = route();
+    var key = location.hash;
+    S.fresh = key !== lastKey;
+    var old = document.getElementById('sc');
+    if (old && lastKey) S.scroll[lastKey] = old.scrollTop;
+    if (farKey && farthest) { A.ev('far', farKey, farthest); farthest = 0; }
+    if (r.name !== 'cart') S.copied = false;
+    var html = r.name === 'cat' ? screenCat(r) : r.name === 'flash' ? screenFlash() : r.name === 'product' ? screenProduct(r)
+      : r.name === 'photo' ? screenPhoto(r) : r.name === 'cart' ? screenCart() : screenHome('ok');
+    if (!html) return;
+    view.innerHTML = html;
+    if (key !== lastKey) A.page();
+    if (r.name === 'cat' && key !== lastKey) { var c = S.cats[r.c]; if (c) A.ev(r.s >= 0 ? 'sub' : 'cat', r.s >= 0 ? c.n + ' / ' + c.subs[r.s] : c.n); }
+    lastKey = key;
+    var sc = document.getElementById('sc');
+    if (sc) { sc.scrollTop = S.scroll[key] || 0; N.downArrow(sc); }
+    setupStrip();
+    // product page: the 400 px photo shows until the 1080 px one has loaded
+    var big = view.querySelector('.bigph img[data-full]');
+    if (big) { var im = new Image(); im.onload = function () { big.src = im.src; }; im.src = big.getAttribute('data-full'); }
+    // furthest product reached in a list
+    farKey = (r.name === 'cat' || r.name === 'flash') ? (r.name === 'flash' ? 'ناي فلاش' : (S.cats[r.c] || {}).n + (r.s >= 0 ? ' / ' + S.cats[r.c].subs[r.s] : '')) : '';
+    if (observer) observer.disconnect();
+    if (farKey && window.IntersectionObserver) {
+      var cards = view.querySelectorAll('.pcard');
+      observer = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) farthest = Math.max(farthest, Array.prototype.indexOf.call(cards, e.target) + 1); });
+      });
+      cards.forEach(function (c) { observer.observe(c); });
+    }
+  };
+
+  var setupStrip = function () {
+    var strip = document.getElementById('strip');
+    if (!strip) return;
+    var next = view.querySelector('.sarrow.next'), prev = view.querySelector('.sarrow.prev');
+    var check = function () {
+      var x = Math.abs(strip.scrollLeft), max = strip.scrollWidth - strip.clientWidth;
+      next.hidden = !(max > 2 && x < max - 2);
+      prev.hidden = !(max > 2 && x > 2);
+    };
+    strip.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check);
+    check();
+  };
+
+  // ---------------- actions ----------------
+  var rerenderKeep = function () {
+    var sc = document.getElementById('sc'), top = sc ? sc.scrollTop : 0;
+    S.scroll[location.hash] = top;
+    render();
+  };
+  N.delegate(app, {
+    home: function () { location.hash = ''; },
+    back: function () { back(); },
+    reload: function () { load(1); },
+    allcat: function () { var r = route(); swap('#c/' + r.c); },
+    sub: function (el) { var r = route(), i = +el.getAttribute('data-i'); swap('#c/' + r.c + (i >= 0 ? '/' + i : '')); },
+    snext: function () { document.getElementById('strip').scrollBy({ left: -200, behavior: 'smooth' }); },
+    sprev: function () { document.getElementById('strip').scrollBy({ left: 200, behavior: 'smooth' }); },
+    add: function (el) { setQty(el.getAttribute('data-code'), 1); rerenderKeep(); },
+    plus: function (el) { var c = el.getAttribute('data-code'); setQty(c, qty(c) + 1); rerenderKeep(); },
+    minus: function (el) { var c = el.getAttribute('data-code'); setQty(c, qty(c) - 1); rerenderKeep(); },
+    minus1: function (el) { var c = el.getAttribute('data-code'); setQty(c, Math.max(1, qty(c) - 1)); rerenderKeep(); },
+    rm: function (el) { setQty(el.getAttribute('data-code'), 0); rerenderKeep(); },
+    shop: function () { back(); },
+    send: function () {
+      var st = buildCart();
+      if (st.sendOff || S.sending) return;
+      A.ev('send', st.lines.length, st.lines.reduce(function (a, l) { return a + l.qty; }, 0), (C.note || '').trim() ? 'yes' : 'no');
+      A.flush(st.phone);
+      var w = null;
+      try { w = window.open(st.url, '_blank'); } catch (e) { }
+      if (!w) location.href = st.url;
+      S.sending = true; S.copied = false; rerenderKeep();
+      setTimeout(function () { S.sending = false; if (route().name === 'cart' && !document.querySelector('.modal')) rerenderKeep(); else { var b = document.getElementById('sendbtn'); if (b) { b.disabled = buildCart().sendOff; b.lastChild.textContent = 'إرسال الطلب على واتساب'; } } }, 2000);
+      N.modal('<p class="ttl center" style="font-size:19px">اتفتح واتساب ورسالة طلبك جاهزة فيه. اضغطي «إرسال» هناك.</p><p class="sub center">لو ما فتحش واتساب، إنسخي الطلب وافتحي واتساب وابعتيه بنفسك.</p>', [
+        { t: 'إنسخي الطلب وابعتيه على واتساب', c: 'p', f: function () { A.ev('copy_box'); N.copy(buildCart().msg).then(function () { S.copied = true; rerenderKeep(); }); } },
+        { t: 'تم الإرسال، فضّي السلة', c: 'w', f: function () { C.items = {}; C.snap = {}; C.note = ''; saveCart(); S.copied = false; rerenderKeep(); } }
+      ]);
+    },
+    copy: function () {
+      var st = buildCart();
+      if (st.copyOff) return;
+      A.ev('copy');
+      N.copy(st.msg).then(function () { S.copied = true; rerenderKeep(); var sc = document.getElementById('sc'); if (sc) sc.scrollTop = sc.scrollHeight; });
+    }
+  });
+  app.addEventListener('input', function (e) {
+    var id = e.target.id;
+    if (id === 'onote') { C.note = e.target.value; saveCart(); refreshCartLive(); }
+    if (id === 'mname') { Me.name = e.target.value; saveMe(); refreshCartLive(); }
+    if (id === 'mphone') {
+      var v = N.toEn(e.target.value);
+      if (v !== e.target.value) e.target.value = v;
+      Me.phone = v; saveMe(); refreshCartLive();
+    }
+  });
+
+  // ---------------- loading (one server call per visit, one automatic retry) ----------------
+  var t0 = Date.now();
+  var load = function (attempt) {
+    if (!S.data) view.innerHTML = screenHome(attempt > 1 ? 'retry' : 'loading');
+    if (API_URL.indexOf('http') !== 0) { view.innerHTML = screenHome('fail'); return; }
+    N.getCatalog(15000).then(function (d) {
+      if (!d || !d.ok) throw new Error('bad');
+      if (attempt > 1) A.ev('retry_ok');
+      A.ev('visit', Math.round((Date.now() - t0) / 100) / 10);
+      useData(d);
+      render();
+    }).catch(function () {
+      if (attempt === 1) return load(2);
+      A.ev('fail');
+      view.innerHTML = screenHome('fail');
+    });
+  };
+  load(1);
+})();
