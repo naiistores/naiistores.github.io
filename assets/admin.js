@@ -48,8 +48,8 @@
     if (!d) return '<section class="screen"><div class="bar soft" style="padding:28px 20px 12px"><h1 style="font-size:24px">إدارة ناي ستورز</h1></div><div class="empty"><div class="spin"></div><p class="muted">جاري التحميل…</p></div></section>';
     var q = S.q.trim().toLowerCase();
     var list = d.tenants.slice().sort(function (a, b) {
-      return (a.status === b.status ? 0 : a.status === 'active' ? -1 : 1) || a.brand.localeCompare(b.brand, 'ar');
-    }).filter(function (t) { return !q || (t.name + ' ' + t.brand + ' ' + t.code).toLowerCase().indexOf(q) >= 0; });
+      return (a.status === b.status ? 0 : a.status === 'active' ? -1 : 1) || String(a.brand).localeCompare(String(b.brand), 'ar');
+    }).filter(function (t) { return !q || String(t.name + ' ' + t.brand + ' ' + t.code).toLowerCase().indexOf(q) >= 0; });
     var fl = d.flash;
     var cards = list.map(function (t) {
       var on = t.status === 'active';
