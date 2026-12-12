@@ -9,7 +9,7 @@
 var ROOT_FOLDER_ID = '1eJmG9LCLJHCfdppsP2eo4TqMAyzXVo0d'; // «Naii catalogue»
 var APP_URL = 'https://naiistores.github.io/';
 var TZ = 'Africa/Cairo';
-var DISCOUNTS = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70];
+var DISCOUNTS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70];
 
 var HEAD = {
   Tenants: ['brand_code', 'brand_name', 'tenant_name', 'whatsapp', 'link_code', 'status', 'product_counter', 'date_added', 'date_deleted'],
