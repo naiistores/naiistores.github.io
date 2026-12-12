@@ -454,4 +454,5 @@
     });
   };
   load(1);
+  window.NAII_STARTED = true;
 })();

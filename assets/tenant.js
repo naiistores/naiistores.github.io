@@ -10,6 +10,7 @@
 
   var call = function (a, data, ms) { return N.api(a, Object.assign({ k: KEY }, data || {}), ms); };
   var stopped = function () {
+    window.NAII_STARTED = true;
     view.innerHTML = '<section class="screen"><div class="empty" style="padding:32px"><div style="width:96px;height:96px;border-radius:50%;background:var(--pl);display:flex;align-items:center;justify-content:center">' + N.icons.lock +
       '</div><h1 style="margin:0;font-size:28px;line-height:1.6">هذا الرابط لا يعمل حالياً</h1><p style="margin:0;font-size:21px;font-weight:600;color:#3A3935;line-height:1.8">تواصلي مع ناي ستورز على واتساب للحصول على الرابط الجديد</p></div></section>';
   };
@@ -436,4 +437,5 @@
       view.innerHTML = '<section class="screen"><div class="empty"><p class="ttl">تعذر التحميل</p><p class="muted">اتأكدي من الإنترنت وجربي تاني.</p><button type="button" class="btn p big" onclick="location.reload()">حاولي مرة أخرى</button></div></section>';
     }, Math.max(0, 1000 - (Date.now() - t0)));
   });
+  window.NAII_STARTED = true;
 })();
