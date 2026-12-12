@@ -9,6 +9,7 @@
 
   var call = function (a, data) { return N.api(a, Object.assign({ k: KEY }, data || {})); };
   var denied = function () {
+    try { localStorage.removeItem('naii_admin'); } catch (e) { }
     view.innerHTML = '<section class="screen"><div class="empty" style="padding:32px"><h1 style="margin:0;font-size:26px;line-height:1.6">هذا الرابط لا يعمل حالياً</h1>' +
       '<p style="margin:0;font-size:18px;color:var(--mut);line-height:1.8">رابط الإدارة الصحيح محفوظ في جدول جوجل، تبويب Settings، سطر admin_url.</p></div></section>';
   };
@@ -41,7 +42,7 @@
   // ---------------- tenants list ----------------
   var screenList = function () {
     var d = S.data;
-    if (!d) return '<section class="screen">' + bar('إدارة ناي ستورز', '') + '<div class="empty"><div class="spin"></div></div></section>';
+    if (!d) return '<section class="screen"><div class="bar soft" style="padding:28px 20px 12px"><h1 style="font-size:24px">إدارة ناي ستورز</h1></div><div class="empty"><div class="spin"></div><p class="muted">جاري التحميل…</p></div></section>';
     var q = S.q.trim().toLowerCase();
     var list = d.tenants.slice().sort(function (a, b) {
       return (a.status === b.status ? 0 : a.status === 'active' ? -1 : 1) || a.brand.localeCompare(b.brand, 'ar');
@@ -223,6 +224,7 @@
       if (r && r.err === 'admin') return denied();
       if (!r || !r.ok) throw new Error();
       S.data = r;
+      try { localStorage.setItem('naii_admin', JSON.stringify(r)); } catch (e) { }
       if (S.screen === 'list') keepRender();
     }).catch(function () {
       if (!S.data) view.innerHTML = '<section class="screen"><div class="empty"><p class="ttl">تعذر التحميل</p><button type="button" class="btn p big" onclick="location.reload()">حاولي مرة أخرى</button></div></section>';
@@ -363,6 +365,8 @@
   // a different link pasted into the same tab: start again with it
   window.addEventListener('hashchange', function () { if (location.hash.replace(/^#/, '') !== KEY) location.reload(); });
   if (!KEY || KEY.length < 16) { denied(); return; }
+  // the last list kept on this phone shows at once; the fresh one replaces it when it arrives
+  try { S.data = JSON.parse(localStorage.getItem('naii_admin') || 'null'); } catch (e) { }
   render();
   loadList();
 })();

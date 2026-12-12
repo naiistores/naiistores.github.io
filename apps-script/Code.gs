@@ -193,20 +193,24 @@ function ss_() {
   if (!SS_) SS_ = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET'));
   return SS_;
 }
-function sheet_(name) { return ss_().getSheetByName(name); }
+var SH_ = {};
+function sheet_(name) { return SH_[name] || (SH_[name] = ss_().getSheetByName(name)); }
 
-/** Reads a tab into objects. Each object keeps its row number in _row. */
+/** Reads a tab into objects (once per request; kept in step with our own writes). Each object keeps its row number in _row. */
+var ROWS_ = {};
 function rows_(name) {
+  if (ROWS_[name]) return ROWS_[name].slice();
   var sh = sheet_(name);
   var last = sh.getLastRow();
-  if (last < 2) return [];
+  if (last < 2) { ROWS_[name] = []; return []; }
   var head = HEAD[name];
   var vals = sh.getRange(2, 1, last - 1, head.length).getDisplayValues();
-  return vals.map(function (v, i) {
+  ROWS_[name] = vals.map(function (v, i) {
     var o = { _row: i + 2 };
     head.forEach(function (h, j) { o[h] = String(v[j]); });
     return o;
   });
+  return ROWS_[name].slice();
 }
 function writeRow_(name, obj) {
   var head = HEAD[name];
@@ -218,6 +222,7 @@ function appendRow_(name, obj) {
   var row = sh.getLastRow() + 1;
   sh.getRange(row, 1, 1, head.length).setNumberFormat('@').setValues([head.map(function (h) { return obj[h] == null ? '' : String(obj[h]); })]);
   obj._row = row;
+  if (ROWS_[name]) ROWS_[name].push(obj);
   return obj;
 }
 
@@ -374,7 +379,6 @@ function tenantProducts_(t) {
 }
 
 function tenantMe_(t, r) {
-  logEvent_('tenant_open', t.brand_code, '', '');
   var offer = todayOffers_().filter(function (f) { return f.brand_code === t.brand_code; })[0] || null;
   return {
     ok: true,
@@ -717,6 +721,7 @@ function eraseOldDeleted_() {
       var p = rows[i];
       if (gone[p.brand_code]) { trash_(p.full_id); trash_(p.thumb_id); sh.deleteRow(p._row); }
     }
+    delete ROWS_.Products;
   });
 }
 

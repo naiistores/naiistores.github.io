@@ -269,9 +269,11 @@
     return call('t.me').then(function (r) {
       if (r && r.err === 'link') { stopped(); throw new Error('link'); }
       if (!r || !r.ok) throw new Error('bad');
-      S.me = r.t; S.cats = r.cats; S.products = r.products; S.offer = r.offer; S.flashClosed = r.flashClosed;
+      useMe(r);
+      try { localStorage.setItem('naii_t', JSON.stringify({ k: KEY.slice(0, 8), r: r })); } catch (e) { }
     });
   };
+  var useMe = function (r) { S.me = r.t; S.cats = r.cats; S.products = r.products; S.offer = r.offer; S.flashClosed = r.flashClosed; };
   var updateLocal = function (code, f) { S.products.forEach(function (p) { if (p.code === code) f(p); }); };
 
   S.drafts = {};
@@ -401,11 +403,23 @@
   // a different link pasted into the same tab: start again with it
   window.addEventListener('hashchange', function () { if (location.hash.replace(/^#/, '') !== KEY) location.reload(); });
   if (!KEY || KEY.length < 10) { stopped(); return; }
-  var t0 = Date.now();
+  var t0 = Date.now(), shown = false;
+  // her last data, kept on her phone, shows after the logo second while the fresh data is on its way
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem('naii_t') || 'null'); } catch (e) { }
+  if (saved && saved.k === KEY.slice(0, 8) && saved.r) {
+    setTimeout(function () { if (!shown && S.screen === 'splash' && !S.me) { useMe(saved.r); shown = true; S.screen = 'home'; render(); } }, 1000);
+  }
+  var bg = function () {
+    try { navigator.sendBeacon(API_URL, new Blob([JSON.stringify({ a: 'stats', ev: [['tenant_open', S.me.code, '', '', Date.now()]], vid: 'tenant' })], { type: 'text/plain' })); } catch (e) { }
+  };
   reload().then(function () {
-    setTimeout(function () { S.screen = 'home'; render(); }, Math.max(0, 1000 - (Date.now() - t0)));
+    bg();
+    if (shown) { if (S.screen === 'home' || S.screen === 'list' || S.screen === 'flash') keepRender(); return; }
+    setTimeout(function () { shown = true; S.screen = 'home'; render(); }, Math.max(0, 1000 - (Date.now() - t0)));
   }).catch(function (e) {
-    if (e && e.message === 'link') return;
+    if (e && e.message === 'link') { try { localStorage.removeItem('naii_t'); } catch (x) { } return; }
+    if (shown) return N.toastErr('تعذر التحديث. اللي ظاهر هو آخر بيانات اتحفظت. جربي تاني بعد شوية.');
     setTimeout(function () {
       view.innerHTML = '<section class="screen"><div class="empty"><p class="ttl">تعذر التحميل</p><p class="muted">اتأكدي من الإنترنت وجربي تاني.</p><button type="button" class="btn p big" onclick="location.reload()">حاولي مرة أخرى</button></div></section>';
     }, Math.max(0, 1000 - (Date.now() - t0)));
