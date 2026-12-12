@@ -88,7 +88,11 @@ function setup() {
 
   var st = ss.getSheetByName('Settings');
   var have = st.getLastRow() > 1 ? st.getRange(2, 1, st.getLastRow() - 1, 1).getValues().map(function (r) { return r[0]; }) : [];
-  SETTINGS_ROWS.forEach(function (r) { if (have.indexOf(r[0]) < 0) st.appendRow(r); });
+  SETTINGS_ROWS.forEach(function (r) {
+    if (have.indexOf(r[0]) >= 0) return;
+    // written as text so the orders number keeps its leading 0
+    st.getRange(st.getLastRow() + 1, 1, 1, 3).setNumberFormat('@').setValues([r]);
+  });
   if (!getSetting_('admin_key')) {
     var key = randomCode_(32);
     setSetting_('admin_key', key);
@@ -234,8 +238,14 @@ function setSetting_(k, v) {
     SET_ = null;
     return;
   }
-  sh.appendRow([k, String(v), '']);
+  sh.getRange(sh.getLastRow() + 1, 1, 1, 3).setNumberFormat('@').setValues([[k, String(v), '']]);
   SET_ = null;
+}
+
+/** The orders number as 11 digits; puts back a leading 0 the Sheet may have dropped. */
+function ordersNumber_() {
+  var n = toEn_(getSetting_('orders_number')).replace(/[^0-9]/g, '');
+  return /^1[0-9]{9}$/.test(n) ? '0' + n : n;
 }
 
 function today_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
@@ -302,7 +312,7 @@ function clearCatalogCache_() { CacheService.getScriptCache().remove('cat_meta')
 
 function buildCatalog_() {
   var s = settings_();
-  var res = { ok: true, day: today_(), orders: s.orders_number || '', waMax: +s.wa_link_max || 8000 };
+  var res = { ok: true, day: today_(), orders: ordersNumber_(), waMax: +s.wa_link_max || 8000 };
   if (s.catalog_locked === 'yes') { res.locked = true; return res; }
   var tenants = rows_('Tenants').filter(function (t) { return t.status === 'active'; });
   var brandName = {};
@@ -660,7 +670,7 @@ function withSettings_(r, fn, write) {
 
 function adminSettings_(r) {
   var s = settings_();
-  return { ok: true, locked: s.catalog_locked === 'yes', flashClosed: s.flash_closed === 'yes', orders: s.orders_number || '', flashCount: todayOffers_().length };
+  return { ok: true, locked: s.catalog_locked === 'yes', flashClosed: s.flash_closed === 'yes', orders: ordersNumber_(), flashCount: todayOffers_().length };
 }
 
 function adminSet_(r) {
