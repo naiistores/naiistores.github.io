@@ -5,7 +5,7 @@
   var view = document.getElementById('view');
   var KEY = location.hash.replace(/^#/, '').split('/')[0];
   var S = { me: null, cats: [], products: [], offer: null, flashClosed: false, screen: 'splash', form: null, flashPick: {}, flashErr: {} };
-  var DISCOUNTS = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70];
+  var DISCOUNTS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70];
   var GENERIC = 'حصل خطأ، حاولي مرة أخرى';
 
   var call = function (a, data, ms) { return N.api(a, Object.assign({ k: KEY }, data || {}), ms); };
