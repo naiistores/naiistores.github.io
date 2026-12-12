@@ -180,13 +180,15 @@
     var data = { code: f.code, cat: f.cat, sub: st.cat.subs.length ? f.sub : '', desc: N.toEn(f.desc.trim()), details: N.toEn(f.details.trim()), req: f.req };
     if (f.full) { data.full = f.full; data.thumb = f.thumb; }
     call('t.save', data, 90000).then(function (r) {
-      sending();
-      if (r && r.err === 'link') return stopped();
+      if (r && r.err === 'link') { sending(); return stopped(); }
       if (!r || !r.ok) throw new Error(r && r.err);
       var edit = !!f.code;
-      return reload().then(function () {
-        if (edit) { S.form = null; S.screen = 'list'; render(); N.toast('تم حفظ التعديلات'); return; }
-        S.form = null;
+      // saved: nothing is left unsaved, and the spinner stays until her list is fresh
+      // (otherwise she could tap «الرئيسية» in between and be asked about unsaved changes)
+      S.form = null;
+      return reload().catch(function () { }).then(function () {
+        sending();
+        if (edit) { S.screen = 'list'; render(); N.toast('تم حفظ التعديلات'); return; }
         N.modal('<div class="col" style="align-items:center;gap:10px;text-align:center"><div style="width:54px;height:54px;border-radius:50%;background:var(--pl);display:flex;align-items:center;justify-content:center">' + N.icons.check + '</div>' +
           '<p class="ttl">تم نشر المنتج في الكتالوج</p><p class="sub">كود المنتج</p><span class="pill" style="font-size:20px;padding:2px 14px">' + esc(r.code) + '</span></div>', [
           { t: 'إضافة منتج آخر', c: 'p', f: function () { S.form = newForm(); S.screen = 'form'; render(); } },

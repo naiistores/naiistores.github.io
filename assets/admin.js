@@ -38,6 +38,13 @@
     });
   };
 
+  /** Open: «مفيش عروض النهارده», «عرض واحد النهارده», «عرضين النهارده», «3 عروض النهارده», «12 عرض النهارده».
+      Closed: «مفيش عروض», «عرض واحد مستخبي», «عرضين مستخبيين», «3 عروض مستخبية», «12 عرض مستخبي». */
+  var offers = function (n, open) {
+    n = +n || 0;
+    if (open) return (n === 0 ? 'مفيش عروض' : n === 1 ? 'عرض واحد' : n === 2 ? 'عرضين' : n <= 10 ? n + ' عروض' : n + ' عرض') + ' النهارده';
+    return n === 0 ? 'مفيش عروض' : n === 1 ? 'عرض واحد مستخبي' : n === 2 ? 'عرضين مستخبيين' : n <= 10 ? n + ' عروض مستخبية' : n + ' عرض مستخبي';
+  };
   var bar = function (title, right) {
     return '<div class="bar soft" style="padding:28px 20px 12px"><h1 style="font-size:24px">' + title + '</h1>' + (right || N.homeBtn('list')) + '</div>';
   };
@@ -68,8 +75,8 @@
       '<div class="scroll" id="sc" style="padding:16px 20px 20px;gap:14px">' +
       '<button type="button" class="btn full" data-act="copyCat" style="background:var(--pl);color:var(--pd);border:1.5px solid var(--p)">نسخ رابط الكتالوج للعميلات</button>' +
       '<button type="button" class="btn full" data-act="flash" style="background:' + (fl.open ? 'var(--ok)' : 'var(--red)') + ';color:#fff;min-height:60px;justify-content:flex-start;padding:8px 18px;gap:10px;border-radius:14px">' +
-      '<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg><span class="col" style="gap:0;text-align:right;line-height:1.35"><span style="font-size:20px">ناي فلاش</span><span style="font-size:13.5px;font-weight:600">' +
-      (fl.open ? 'مفتوح · ' + fl.count + ' عروض النهارده' : 'مقفول · ' + fl.count + ' عروض مستخبية') + '</span></span><span style="margin-inline-start:auto;font-size:22px" aria-hidden="true">‹</span></button>' +
+      '<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg><span class="col" style="gap:2px;text-align:right"><span style="font-size:20px;line-height:1.5">ناي فلاش</span><span style="font-size:14px;font-weight:600;line-height:1.6">' +
+      (fl.open ? 'مفتوح · ' + offers(fl.count, true) : 'مقفول · ' + offers(fl.count, false)) + '</span></span><span style="margin-inline-start:auto;font-size:22px" aria-hidden="true">‹</span></button>' +
       '<div class="between" style="margin-top:4px"><h2 style="margin:0;font-size:24px">التاجرات</h2><button type="button" class="btn p sm" data-act="add">+ تاجرة جديدة</button></div>' +
       '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">' +
       [[d.counters.active, 'نشطة', 'var(--p)'], [d.counters.stopped, 'موقوفة', 'var(--red2)'], [d.counters.inCatalog, 'منتج في الكتالوج', 'var(--ink)']].map(function (c) {
