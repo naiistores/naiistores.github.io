@@ -345,6 +345,9 @@
       : r.name === 'photo' ? screenPhoto(r) : r.name === 'cart' ? screenCart() : screenHome('ok');
     if (!html) return;
     view.innerHTML = html;
+    // home page without the cart bar ends on the rose fabric; everything else ends on the light page colour
+    document.body.classList.toggle('rose', r.name === 'home' && !Object.keys(C.items).length);
+    document.body.classList.toggle('dark', r.name === 'photo');
     if (key !== lastKey) A.page();
     if (r.name === 'cat' && key !== lastKey) { var c = S.cats[r.c]; if (c) A.ev(r.s >= 0 ? 'sub' : 'cat', r.s >= 0 ? c.n + ' / ' + c.subs[r.s] : c.n); }
     lastKey = key;
