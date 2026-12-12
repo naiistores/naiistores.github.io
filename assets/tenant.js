@@ -142,22 +142,31 @@
       img.src = url;
     });
   };
+  var pickSeq = 0;
   var pickPhoto = function (camera) {
+    var my = ++pickSeq, done = false;
     var inp = document.createElement('input');
     inp.type = 'file'; inp.accept = 'image/*';
     if (camera) inp.setAttribute('capture', 'environment');
-    var got = false;
-    inp.onchange = function () {
-      got = true;
-      var file = inp.files && inp.files[0];
-      if (!file) { S.form.noPhoto = true; render(); return; }
-      processPhoto(file).then(function (r) {
-        S.form.full = r.full; S.form.thumb = r.thumb; S.form.photo = r.thumb; S.form.noPhoto = false; S.form.dirty = true; keepRender();
-      }).catch(function () { S.form.noPhoto = true; keepRender(); });
+    // «no photo» line only for the latest try, and only when the form still has no photo
+    var noPhoto = function () {
+      if (done || my !== pickSeq || S.screen !== 'form' || !S.form) return;
+      done = true;
+      if (!S.form.photo) { S.form.noPhoto = true; keepRender(); }
     };
-    // closed without a photo: the screen stays as it was with a hint line
-    var onFocus = function () { window.removeEventListener('focus', onFocus); setTimeout(function () { if (!got && S.screen === 'form') { S.form.noPhoto = true; keepRender(); } }, 1200); };
-    window.addEventListener('focus', onFocus);
+    inp.onchange = function () {
+      done = true;
+      var file = inp.files && inp.files[0];
+      if (!file) { done = false; return noPhoto(); }
+      processPhoto(file).then(function (r) {
+        if (!S.form) return;
+        S.form.full = r.full; S.form.thumb = r.thumb; S.form.photo = r.thumb; S.form.noPhoto = false; S.form.dirty = true; keepRender();
+      }).catch(function () { done = false; noPhoto(); });
+    };
+    // closed without choosing: newer phones send «cancel»; older ones only give the page its focus back
+    inp.addEventListener('cancel', noPhoto);
+    var onFocus = function () { window.removeEventListener('focus', onFocus); setTimeout(noPhoto, 4000); };
+    setTimeout(function () { window.addEventListener('focus', onFocus); }, 500);
     inp.click();
   };
 
