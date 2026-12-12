@@ -252,7 +252,8 @@
       noNumber: !N.mobileOk(num), noteWords: N.words(C.note), noteOver: N.words(C.note) > 15
     };
     st.big = url.length > (+S.data.waMax || 8000);
-    st.copyOff = st.missing || st.gone || st.noNumber || st.noteOver;
+    // prices still from the copy kept on the phone: wait the few seconds until today's arrive
+    st.copyOff = st.missing || st.gone || st.noNumber || st.noteOver || !!S.stale;
     st.sendOff = st.copyOff || st.big;
     return st;
   };
@@ -297,7 +298,7 @@
     var copied = S.copied ? '<div class="copied" role="status"><b style="font-size:15px;color:var(--ok)">تم نسخ الطلب</b><span>افتحي واتساب وابعتيه لرقم طلبات ناي</span>' +
       '<b dir="ltr" style="font-size:20px">' + esc(orderNumber()) + '</b><span class="hint">الصقي الرسالة في المحادثة، وبعدين اضغطي إرسال.</span></div>' : '';
     return '<section class="screen">' + head + '<div class="scroll" id="sc">' + body + '</div><div class="bottom">' +
-      '<button type="button" class="btn wa big full" id="sendbtn" data-act="send"' + (st.sendOff || S.sending ? ' disabled' : '') + '>' + N.icons.send + '<span>' + (S.sending ? 'جاري فتح واتساب…' : 'إرسال الطلب على واتساب') + '</span></button>' +
+      '<button type="button" class="btn wa big full" id="sendbtn" data-act="send"' + (st.sendOff || S.sending ? ' disabled' : '') + '>' + N.icons.send + '<span>' + (S.sending ? 'جاري فتح واتساب…' : S.stale ? 'جاري تحديث الأسعار…' : 'إرسال الطلب على واتساب') + '</span></button>' +
       '<button type="button" class="btn big full copybtn" id="copybtn" data-act="copy"' + (st.copyOff ? ' disabled' : '') + '>إنسخي الطلب وابعتيه على واتساب</button>' +
       '<span class="err center" id="missing" style="font-size:16px"' + (st.missing ? '' : ' hidden') + '>اكتبي اسمك ورقم موبايلك لإرسال الطلب</span>' + copied + '</div></section>';
   };
@@ -308,6 +309,7 @@
     var $ = function (id) { return document.getElementById(id); };
     if (!$('sendbtn')) return;
     $('sendbtn').disabled = st.sendOff || S.sending;
+    if (!S.sending) $('sendbtn').lastChild.textContent = S.stale ? 'جاري تحديث الأسعار…' : 'إرسال الطلب على واتساب';
     $('copybtn').disabled = st.copyOff;
     $('missing').hidden = !st.missing;
     $('pherr').hidden = !(st.phone.length >= 11 && !N.mobileOk(st.phone));
@@ -436,23 +438,47 @@
     }
   });
 
-  // ---------------- loading (one server call per visit, one automatic retry) ----------------
+  // ---------------- loading ----------------
+  // The last catalogue is kept on the phone and shows at once; today's copy from the server replaces it
+  // when it arrives (the server can take several seconds to wake up). Until then ordering waits.
+  var STORE = 'naii_catalog';
+  var cairoDay = function () { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date()); } catch (e) { return ''; } };
+  var keep = function (d) { try { localStorage.setItem(STORE, JSON.stringify(d)); } catch (e) { } };
+  var kept = function () {
+    try {
+      var d = JSON.parse(localStorage.getItem(STORE) || 'null');
+      if (!d || !d.ok || !d.p) return null;
+      if (d.day !== cairoDay()) d.flash = {}; // yesterday's Naii Flash offers are over
+      return d;
+    } catch (e) { return null; }
+  };
   var t0 = Date.now();
   var load = function (attempt) {
     if (!S.data) view.innerHTML = screenHome(attempt > 1 ? 'retry' : 'loading');
-    if (API_URL.indexOf('http') !== 0) { view.innerHTML = screenHome('fail'); return; }
+    if (API_URL.indexOf('http') !== 0) { if (!S.data) view.innerHTML = screenHome('fail'); return; }
     N.getCatalog(15000).then(function (d) {
       if (!d || !d.ok) throw new Error('bad');
       if (attempt > 1) A.ev('retry_ok');
       A.ev('visit', Math.round((Date.now() - t0) / 100) / 10);
+      keep(d);
+      var shown = S.stale;
+      S.stale = false;
       useData(d);
-      render();
+      if (!shown) return render();
+      // already on screen from the phone: refresh in place, and never while she is typing
+      var a = document.activeElement;
+      if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) refreshCartLive(); else rerenderKeep();
     }).catch(function () {
       if (attempt === 1) return load(2);
+      if (S.stale) { setTimeout(function () { load(2); }, 10000); return; } // keep showing the saved copy and try again
       A.ev('fail');
       view.innerHTML = screenHome('fail');
     });
   };
+  var saved = kept();
+  if (saved) {
+    try { useData(saved); S.stale = true; render(); } catch (e) { S.data = null; S.stale = false; try { localStorage.removeItem(STORE); } catch (e2) { } }
+  }
   load(1);
   window.NAII_STARTED = true;
 })();
