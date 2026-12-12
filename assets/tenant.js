@@ -15,12 +15,14 @@
   };
   /** Runs a server call; on «link» shows the stopped page, on failure the general message. */
   var run = function (a, data, ok, fail, ms) {
+    var done = N.busy();
     return call(a, data, ms).then(function (r) {
+      done();
       if (r && r.ok) return ok(r);
       if (r && r.err === 'link') return stopped();
       if (fail) return fail(r);
       N.toastErr(GENERIC);
-    }).catch(function () { if (fail) fail(null); else N.toastErr(GENERIC); });
+    }).catch(function () { done(); if (fail) fail(null); else N.toastErr(GENERIC); });
   };
   N.toastErr = function (t) {
     N.modal('<p class="ttl center">' + esc(t) + '</p>', [{ t: 'حسناً', c: 'w' }]);

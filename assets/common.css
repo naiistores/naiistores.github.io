@@ -93,3 +93,9 @@ textarea.inp{padding:8px 14px;line-height:1.7;resize:none}
 
 /* light rose twill fabric (customer first page and admin tenants list only) */
 .twill,.twill-bg,.twill-bg .scroll{background-color:#F6E8E9;background-image:url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2216%22%20height%3D%2216%22%3E%3Crect%20width%3D%2216%22%20height%3D%2216%22%20fill%3D%22%23F6E8E9%22/%3E%3Cg%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-dasharray%3D%225.431%202.112%22%3E%3Cpath%20d%3D%22M-16%20-8L32%20-56M-16%200L32%20-48M-16%208L32%20-40M-16%2016L32%20-32M-16%2024L32%20-24M-16%2032L32%20-16M-16%2040L32%20-8M-16%2048L32%200%22%20stroke%3D%22%238E4A5A%22%20stroke-width%3D%222.4%22%20opacity%3D%220.1%22%20transform%3D%22translate%28.7%20.7%29%22/%3E%3Cpath%20d%3D%22M-16%20-8L32%20-56M-16%200L32%20-48M-16%208L32%20-40M-16%2016L32%20-32M-16%2024L32%20-24M-16%2032L32%20-16M-16%2040L32%20-8M-16%2048L32%200%22%20stroke%3D%22%23C47F8E%22%20stroke-width%3D%222.4%22%20opacity%3D%220.2%22/%3E%3Cpath%20d%3D%22M-16%20-8L32%20-56M-16%200L32%20-48M-16%208L32%20-40M-16%2016L32%20-32M-16%2024L32%20-24M-16%2032L32%20-16M-16%2040L32%20-8M-16%2048L32%200%22%20stroke%3D%22%23FFFFFF%22%20stroke-width%3D%22.8%22%20opacity%3D%220.55%22%20transform%3D%22translate%28-.6%20-.6%29%22/%3E%3C/g%3E%3C/svg%3E')}
+
+/* busy overlay while a save, switch or delete is on its way to the server */
+.busy{position:absolute;inset:0;z-index:70;background:transparent;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.busy .busybox{display:none;background:#fff;border-radius:16px;padding:18px 26px;flex-direction:column;align-items:center;gap:10px;font-size:16px;font-weight:700;color:var(--pd);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.busy.show{background:rgba(40,20,70,.35)}
+.busy.show .busybox{display:flex}
