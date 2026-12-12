@@ -74,6 +74,18 @@ var Naii = (function () {
     return close;
   };
 
+  /** While the server works: blocks taps at once and shows a spinner if it takes longer than a moment. Returns a close function. */
+  D.busy = function (text, host) {
+    host = host || document.querySelector('.app');
+    var el = document.createElement('div');
+    el.className = 'busy';
+    el.setAttribute('role', 'status');
+    el.innerHTML = '<div class="busybox"><div class="spin"></div><span>' + D.esc(text || 'لحظة واحدة…') + '</span></div>';
+    host.appendChild(el);
+    var t = setTimeout(function () { el.classList.add('show'); }, 250);
+    return function () { clearTimeout(t); el.remove(); };
+  };
+
   /** Copy text. Resolves true only when copying really worked. */
   D.copy = function (text) {
     var fallback = function () {

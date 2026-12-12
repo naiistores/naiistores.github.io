@@ -15,12 +15,14 @@
   };
   var errBox = function (t) { N.modal('<p class="ttl center">' + esc(t || GENERIC) + '</p>', [{ t: 'حسناً', c: 'w' }]); };
   var run = function (a, data, ok, fail) {
+    var done = N.busy();
     return call(a, data).then(function (r) {
+      done();
       if (r && r.ok) return ok(r);
       if (r && r.err === 'admin') return denied();
       if (fail) return fail(r);
       errBox();
-    }).catch(function () { if (fail) fail(null); else errBox(); });
+    }).catch(function () { done(); if (fail) fail(null); else errBox(); });
   };
   var green = function (title, sub, extra) {
     N.modal('<div class="col" style="align-items:center;gap:10px;text-align:center"><div style="width:54px;height:54px;border-radius:50%;background:#E8F5EC;display:flex;align-items:center;justify-content:center">' +
