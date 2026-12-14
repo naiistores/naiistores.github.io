@@ -248,7 +248,7 @@
       var op = S.products.filter(function (p) { return p.code === fc; })[0] || { desc: '' };
       top += '<div class="card col" style="border:2px solid var(--flash);background:#FDF2F8;gap:6px"><div style="font-size:15px;font-weight:700;color:var(--flash);display:flex;align-items:center;gap:4px">' + N.icons.bolt + 'ناي فلاش النهارده</div>' +
         '<p style="margin:0;font-size:15px;font-weight:700">' + esc(op.desc) + ' <span class="pill">' + esc(fc) + '</span></p>' +
-        '<div class="row" style="align-items:baseline"><span class="strike">' + S.offer.old + ' جنيه</span><span style="font-size:13.5px;color:var(--red);font-weight:700" dir="ltr">-\' + S.offer.disc + \'%</span><span style="font-size:18px;font-weight:700;color:var(--pd)">' + S.offer.price + ' جنيه</span></div>' +
+        '<div class="row" style="align-items:baseline"><span class="strike">' + S.offer.old + ' جنيه</span><span style="font-size:13.5px;color:var(--red);font-weight:700" dir="ltr">-' + S.offer.disc + '%</span><span style="font-size:18px;font-weight:700;color:var(--pd)">' + S.offer.price + ' جنيه</span></div>' +
         '<span class="hint">ظاهر في الكتالوج لحد الساعة 12 بالليل</span><button type="button" class="btn wred sm" data-act="fcancel" style="align-self:flex-start">إلغاء من ناي فلاش</button></div>';
     } else top += '<div class="note" style="background:#F3ECFB;border-radius:12px;padding:8px 12px;font-size:13.5px;line-height:1.6;color:#3A2F45">اختاري منتج واحد بس للنهارده، واختاري نسبة الخصم. العرض بينتهي لوحده الساعة 12 بالليل.</div>';
     var items = eligible.filter(function (p) { return p.code !== fc; }).map(function (p) {
@@ -371,7 +371,7 @@
       S.flashErr = {};
       var p = S.products.filter(function (x) { return x.code === code; })[0], np = Math.floor(+p.price * (100 - d) / 100);
       N.modal('<p class="ttl" style="color:var(--flash)">تأكيد ناي فلاش</p><p style="font-size:15px;font-weight:700">' + esc(p.desc) + ' <span class="pill">' + esc(code) + '</span></p>' +
-        '<div class="row" style="align-items:baseline"><span class="strike">' + esc(p.price) + ' جنيه</span><span style="color:var(--red);font-weight:700" dir="ltr">-\' + d + \'%</span></div>' +
+        '<div class="row" style="align-items:baseline"><span class="strike">' + esc(p.price) + ' جنيه</span><span style="color:var(--red);font-weight:700" dir="ltr">-' + d + '%</span></div>' +
         '<p style="font-size:18px">السعر الجديد: <b style="color:var(--pd)">' + np + ' جنيه</b></p><p class="sub">العرض هيظهر للعميلات دلوقتي، وهينتهي الساعة 12 بالليل.</p>', [
         { t: 'نعم، متأكدة', c: 'p', f: function () {
           run('t.flash', { code: code, disc: d }, function (r) { S.offer = r.offer; S.flashPick = {}; keepRender(); N.toast('المنتج دخل ناي فلاش لحد الساعة 12 بالليل'); },
@@ -383,7 +383,7 @@
     fcancel: function () {
       var o = S.offer, p = S.products.filter(function (x) { return x.code === o.code; })[0] || { desc: '' };
       N.modal('<p class="ttl">إلغاء من ناي فلاش</p><p style="font-size:15px;font-weight:700">' + esc(p.desc) + ' <span class="pill">' + esc(o.code) + '</span></p>' +
-        '<div class="row" style="align-items:baseline"><span class="strike">' + o.old + ' جنيه</span><span style="color:var(--red);font-weight:700" dir="ltr">-\' + o.disc + \'%</span><b style="color:var(--pd)">' + o.price + ' جنيه</b></div>' +
+        '<div class="row" style="align-items:baseline"><span class="strike">' + o.old + ' جنيه</span><span style="color:var(--red);font-weight:700" dir="ltr">-' + o.disc + '%</span><b style="color:var(--pd)">' + o.price + ' جنيه</b></div>' +
         '<p class="sub">المنتج هيخرج من ناي فلاش دلوقتي، ويفضل في قسمه بسعره العادي ' + o.old + ' جنيه.</p>', [
         { t: 'نعم، متأكدة', c: 'red', f: function () { run('t.flashCancel', {}, function () { S.offer = null; keepRender(); N.toast('المنتج خرج من ناي فلاش'); }); } },
         { t: 'رجوع', c: 'w' }

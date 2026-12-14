@@ -336,7 +336,7 @@
     fcancel: function (el) {
       var o = S.flash.offers.filter(function (x) { return x.code === el.getAttribute('data-code'); })[0];
       N.modal('<p class="ttl">إلغاء من ناي فلاش</p><p style="font-size:15px"><b style="color:var(--flash)">' + esc(o.brand) + '</b> · ' + esc(o.desc) + ' <span class="pill">' + esc(o.code) + '</span></p>' +
-        '<div class="row" style="align-items:baseline"><span class="strike">' + o.old + ' جنيه</span><span style="color:var(--red);font-weight:700" dir="ltr">-\' + o.disc + \'%</span><b style="color:var(--pd)">' + o.price + ' جنيه</b></div>' +
+        '<div class="row" style="align-items:baseline"><span class="strike">' + o.old + ' جنيه</span><span style="color:var(--red);font-weight:700" dir="ltr">-' + o.disc + '%</span><b style="color:var(--pd)">' + o.price + ' جنيه</b></div>' +
         '<p class="sub">المنتج هيخرج من ناي فلاش دلوقتي، ويفضل في قسمه بسعره العادي ' + o.old + ' جنيه.</p>', [
         { t: 'نعم، متأكدة', c: 'red', f: function () {
           run('a.flashCancel', { code: o.code }, function () { S.flash.offers = S.flash.offers.filter(function (x) { return x.code !== o.code; }); keepRender(); N.toast('المنتج خرج من ناي فلاش'); loadList(); });
