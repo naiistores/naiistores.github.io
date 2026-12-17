@@ -176,7 +176,9 @@
   var saveProduct = function () {
     var f = S.form, st = formState();
     if (!st.ok) return;
-    var sending = N.modal('<div class="col center" style="align-items:center;gap:14px"><div class="spin"></div><p class="ttl">جاري رفع الصورة وتجهيز المنتج…</p><p class="sub">ما تقفليش الصفحة لحد ما يخلص</p></div>', []);
+    // the words follow what is really being sent: a new product, an edit with a new photo, or an edit of the data only
+    var busyText = !f.code ? 'جاري رفع الصورة وتجهيز المنتج…' : f.full ? 'جاري رفع الصورة وتعديل بيانات المنتج…' : 'جاري تعديل بيانات المنتج…';
+    var sending = N.modal('<div class="col center" style="align-items:center;gap:14px"><div class="spin"></div><p class="ttl">' + busyText + '</p><p class="sub">ما تقفليش الصفحة لحد ما يخلص</p></div>', []);
     var data = { code: f.code, cat: f.cat, sub: st.cat.subs.length ? f.sub : '', desc: N.toEn(f.desc.trim()), details: N.toEn(f.details.trim()), req: f.req };
     if (f.full) { data.full = f.full; data.thumb = f.thumb; }
     call('t.save', data, 90000).then(function (r) {
