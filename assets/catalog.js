@@ -124,6 +124,8 @@
 
   // ---------------- screens ----------------
   var IC = ['ci0', 'ci1', 'ci2', 'ci3', 'ci4', 'ci5', 'ci6', 'ci7', 'ci8', 'ci9', 'ci10', 'ci11'];
+  // a product with no photo yet shows its category drawing and the brand name instead
+  var icon = function (p) { for (var i = 0; i < S.cats.length; i++) if (S.cats[i].n === p.cat) return IC[i] || ''; return ''; };
   var catName = function (n) { return n === 'مأكولات مبردة ومجمدة' ? 'مأكولات<br>مبردة ومجمدة' : esc(n); };
   var arDate = function () {
     var o = {};
@@ -159,7 +161,7 @@
     var price = p.flash ? '<span class="pr"><b>' + p.flash[0] + ' جنيه</b> <span class="strike">' + esc(p.price) + ' جنيه</span></span>'
       : (p.price ? '<span class="pr"><b>' + esc(p.price) + ' جنيه</b></span>' : '');
     return '<div class="pcard" data-code="' + esc(p.code) + '">' +
-      '<a class="phwrap" href="#p/' + encodeURIComponent(p.code) + '" aria-label="فتح صفحة المنتج"><img class="ph" loading="lazy" src="' + N.photo(p.thumb, 400) + '" alt="">' +
+      '<a class="phwrap" href="#p/' + encodeURIComponent(p.code) + '" aria-label="فتح صفحة المنتج">' + (p.thumb ? '<img class="ph" loading="lazy" src="' + N.photo(p.thumb, 400) + '" alt="">' : N.noph(p.bname, icon(p))) +
       (p.flash ? '<span class="fbadge">ناي فلاش <span dir="ltr">-' + p.flash[1] + '%</span></span>' : '') + '</a>' +
       '<div class="pinfo"><a class="plink" href="#p/' + encodeURIComponent(p.code) + '"><span class="pbrand">' + esc(p.bname) + '</span><span class="pdesc">' + esc(p.desc) + '</span>' + price + '</a>' +
       '<span class="pill">' + esc(p.code) + '</span></div>' +
@@ -214,8 +216,9 @@
     var price = p.flash ? '<div class="row" style="align-items:baseline;gap:10px"><span class="bigprice">' + p.flash[0] + ' جنيه</span><span class="strike" style="font-size:16px">' + esc(p.price) + ' جنيه</span></div>'
       : (p.price ? '<span class="bigprice">' + esc(p.price) + ' جنيه</span>' : '');
     return '<section class="screen">' + head + '<div class="scroll" id="sc">' +
-      '<a class="phwrap bigph" href="#ph/' + encodeURIComponent(p.code) + '" aria-label="تكبير الصورة"><img class="ph" src="' + N.photo(p.thumb, 400) + '" data-full="' + N.photo(p.full, 1080) + '" alt="">' +
-      (p.flash ? '<span class="fbadge">ناي فلاش <span dir="ltr">-' + p.flash[1] + '%</span></span>' : '') + '<span class="zoomhint">اضغطي لتكبير الصورة</span></a>' +
+      (p.thumb ? '<a class="phwrap bigph" href="#ph/' + encodeURIComponent(p.code) + '" aria-label="تكبير الصورة"><img class="ph" src="' + N.photo(p.thumb, 400) + '" data-full="' + N.photo(p.full, 1080) + '" alt="">' +
+        (p.flash ? '<span class="fbadge">ناي فلاش <span dir="ltr">-' + p.flash[1] + '%</span></span>' : '') + '<span class="zoomhint">اضغطي لتكبير الصورة</span></a>'
+        : '<div class="phwrap bigph">' + N.noph(p.bname, icon(p)) + (p.flash ? '<span class="fbadge">ناي فلاش <span dir="ltr">-' + p.flash[1] + '%</span></span>' : '') + '</div>') +
       '<span class="pbrand" style="font-size:22px">' + esc(p.bname) + '</span><p class="pdesc" style="font-size:18px;margin:0">' + esc(p.desc) + '</p>' + price +
       '<span class="pill" style="font-size:14px;padding:2px 12px">' + esc(p.code) + '</span>' +
       (p.details ? '<div class="card col"><span style="font-size:14px;font-weight:700;color:var(--pd)">تفاصيل إضافية</span><p style="margin:0;font-size:15px;line-height:1.8;color:#3A3935">' + esc(p.details) + '</p></div>' : '') +
@@ -226,7 +229,7 @@
   var screenPhoto = function (r) {
     var p = S.prods[r.code];
     if (p && S.fresh) A.ev('photo', p.code);
-    return '<section class="screen photo" data-act="back">' + (p ? '<img src="' + N.photo(p.full, 1080) + '" alt="">' : '') + '</section>';
+    return '<section class="screen photo" data-act="back">' + (p && p.full ? '<img src="' + N.photo(p.full, 1080) + '" alt="">' : '') + '</section>';
   };
 
   // ---------------- cart ----------------
