@@ -173,6 +173,7 @@ var ACTIONS = {
   't.del': function (r) { return withTenant_(r, tenantDelete_, true); },
   't.flash': function (r) { return withTenant_(r, tenantFlash_, true); },
   't.flashCancel': function (r) { return withTenant_(r, tenantFlashCancel_, true); },
+  't.ocr': function (r) { return withTenant_(r, tenantOcr_); },
   // admin
   'a.list': function (r) { return withAdmin_(r, adminList_); },
   'a.tenant': function (r) { return withAdmin_(r, adminTenant_); },
@@ -527,6 +528,46 @@ function tenantBulk_(t, r) {
   headOnce_('Products');
   appendRows_('Products', rows);
   return { ok: true, count: rows.length, codes: rows.map(function (p) { return p.code; }) };
+}
+
+/**
+ * «منتج من صورة كتالوج»: reads the words in a photo of a catalogue page with Google Drive's own text reading
+ * (free, Drive API advanced service), and gives them back in Arabic, line by line.
+ * Arabic lines stay as they are; lines mostly in another language go through Google's free translation.
+ * The photo stays in Drive only for these few seconds and is then deleted for good.
+ */
+function tenantOcr_(t, r) {
+  var bytes;
+  try { bytes = Utilities.base64Decode(String(r.img || '').replace(/^data:image\/\w+;base64,/, '')); } catch (e) { return { ok: false, err: 'img' }; }
+  if (!bytes.length || bytes.length > 4000000) return { ok: false, err: 'img' };
+  var limit = function (e) { return /too many|quota|limit|rate/i.test(String(e)) ? 'quota' : ''; };
+  var id = '', text = '';
+  try {
+    id = Drive.Files.create({ name: 'ocr-' + t.brand_code + '-' + Date.now(), mimeType: 'application/vnd.google-apps.document' },
+      Utilities.newBlob(bytes, 'image/jpeg', 'ocr.jpg')).id;
+    text = DocumentApp.openById(id).getBody().getText();
+  } catch (e) {
+    logError_('ocr', e);
+    return { ok: false, err: limit(e) || 'ocr' };
+  } finally {
+    if (id) try { Drive.Files.remove(id); } catch (e2) { }
+  }
+  var lines = String(text).split(/\r?\n/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(String);
+  var idx = lines.map(function (x, i) {
+    var ar = (x.match(/[\u0600-\u06FF]/g) || []).length, lat = (x.match(/[A-Za-z]/g) || []).length;
+    return lat > ar ? i : -1;
+  }).filter(function (i) { return i >= 0; });
+  if (idx.length) {
+    try {
+      var out = LanguageApp.translate(idx.map(function (i) { return lines[i]; }).join('\n'), '', 'ar').split(/\r?\n/);
+      if (out.length === idx.length) idx.forEach(function (i, k) { lines[i] = out[k].trim(); });
+      else idx.forEach(function (i) { lines[i] = LanguageApp.translate(lines[i], '', 'ar').trim(); });
+    } catch (e) {
+      logError_('ocr-translate', e);
+      return { ok: false, err: limit(e) || 'translate' };
+    }
+  }
+  return { ok: true, lines: lines.map(function (x) { return toEn_(x); }).filter(String) };
 }
 
 function tenantAvail_(t, r) {
