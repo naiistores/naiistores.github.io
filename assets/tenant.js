@@ -333,7 +333,7 @@
       '<input type="text" class="inp' + (w > 7 ? ' bad' : '') + '" data-bd="' + i + '" value="' + esc(it.desc) + '" placeholder="وصف المنتج" aria-label="وصف المنتج" style="flex:1;min-width:0;min-height:44px;padding:0 10px;font-weight:700">' +
       '<div class="row inp" style="width:92px;flex-shrink:0;min-height:44px;gap:2px;padding:0 8px"><input type="text" inputmode="numeric" data-bp="' + i + '" value="' + esc(it.price) + '" placeholder="السعر" aria-label="السعر" style="flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:16px;padding:0"><span style="font-size:13.5px;color:var(--mut2)">ج</span></div></div>' +
       '<span class="hint" id="bw_' + i + '" style="margin-top:-4px;' + (w > 7 ? 'color:var(--red);font-weight:700' : '') + '">' + w + '/7 كلمات</span>' +
-      '<textarea class="inp" data-bx="' + i + '" rows="1" placeholder="وصف إضافي (اختياري)" aria-label="وصف إضافي" style="min-height:40px;padding:8px 10px;font-size:15px;resize:none;overflow:hidden">' + esc(it.details) + '</textarea>' +
+      '<textarea class="inp" data-bx="' + i + '" rows="1" placeholder="وصف إضافي (عدد أو وزن أو مقاس أو حسب الطلب)" aria-label="وصف إضافي" style="min-height:40px;padding:8px 10px;font-size:15px;resize:none;overflow:hidden">' + esc(it.details) + '</textarea>' +
       '<select class="inp" data-bcat="' + i + '" aria-label="الفئة الرئيسية" style="min-height:42px">' + catOptions(it.cat, 'اختيار الفئة الرئيسية') + '</select>' +
       (cat && !subs.length ? '' : '<select class="inp" data-bsub="' + i + '" aria-label="الفئة الفرعية" style="min-height:42px"' + (cat ? '' : ' disabled') + '><option value="">اختيار الفئة الفرعية</option>' +
         subs.map(function (x) { return '<option' + (x === it.sub ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>') +
@@ -378,7 +378,7 @@
         (b.sameSub === true ? '<button type="button" class="btn p big full" data-act="bnextsub"' + (b.sub ? '' : ' disabled') + '>إدخال البيانات</button>' : '') +
         '</div></section>';
     }
-    return '<section class="screen">' + bar('راجعي المنتجات (' + b.items.length + ')', 'عدّلي اللي محتاج، واختاري الفئة الفرعية لكل منتج', '', 'leave') +
+    return '<section class="screen">' + bar('إكملي البيانات (' + b.items.length + ')', '<span style="font-size:15.5px;line-height:1.6">عدّلي اللي محتاج، واختاري الفئة الفرعية لكل منتج</span>', '', 'leave') +
       '<div class="scroll" id="sc" style="padding:18px 20px 24px;gap:18px">' + b.items.map(bulkBox).join('') +
       '<button type="button" class="btn p big full" data-act="bsend">إدخال المنتجات (' + b.items.length + ')</button>' +
       '<button type="button" class="btn w sm" data-act="bback" style="align-self:center">› رجوع لتعديل النص</button></div></section>';
@@ -466,6 +466,8 @@
     var sc = document.getElementById('sc');
     if (sc) N.downArrow(sc);
     if (S.screen === 'form') refreshForm();
+    // the extra description boxes grow to show all their words (and the whole hint when empty)
+    if (S.screen === 'bulk') Array.prototype.forEach.call(view.querySelectorAll('[data-bx]'), function (t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; });
   };
   var keepRender = function () {
     var sc = document.getElementById('sc'), top = sc ? sc.scrollTop : 0;
@@ -653,7 +655,7 @@
       if (t.hasAttribute('data-bp')) { var pv = N.toEn(t.value).replace(/[^0-9]/g, '').slice(0, 6); if (pv !== t.value) t.value = pv; it.price = pv; }
       else {
         var dv = N.toEn(t.value); if (dv !== t.value) { var dp = t.selectionStart; t.value = dv; t.setSelectionRange(dp, dp); }
-        if (t.hasAttribute('data-bx')) { it.details = dv; t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+        if (t.hasAttribute('data-bx')) { it.details = dv; t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
         else {
           it.desc = dv;
           var bw = N.words(dv), wl = document.getElementById('bw_' + bi);
