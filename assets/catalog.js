@@ -239,7 +239,7 @@
     var name = (Me.name || '').trim(), phone = N.toEn(Me.phone || '').replace(/[^0-9]/g, '');
     var msg = ['طلب جديد من كتالوج ناي', '*الاسم:* ' + name, '*الموبايل:* ' + phone, ''].concat(lines.filter(function (l) { return !l.gone; }).map(function (l) {
       var pr = priceOf(l.p);
-      return l.qty + ' × ' + l.brand + ' - ' + l.desc + (pr ? ' - ' + (l.p.from ? 'يبدأ من ' + pr + ' جنيه (السعر النهائي حسب المقاس أو التصميم)' : pr + ' جنيه') : '') + ' (' + l.code + ')';
+      return l.qty + ' × ' + l.brand + ' - ' + l.desc + (pr ? ' - ' + (l.p.from ? pr + ' جنيه (سعر متغير)' : pr + ' جنيه') : '') + ' (' + l.code + ')';
     }));
     var note = (C.note || '').trim();
     if (note) msg = msg.concat(['', '*ملاحظة العميل:* ' + note]);
