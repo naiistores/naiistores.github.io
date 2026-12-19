@@ -365,7 +365,7 @@
     }
     if (b.step === 'asksub') {
       var subs = catOf(b.cat).subs;
-      return '<section class="screen">' + bar('إضافة قائمة منتجات', 'الفئة الرئيسية اللي اخترتيها: ' + esc(b.cat), '', 'leave') +
+      return '<section class="screen">' + bar('إضافة قائمة منتجات', 'لقينا ' + b.items.length + ' منتج', '', 'leave') +
         '<div class="scroll" id="sc" style="padding:24px 20px 20px;gap:16px">' +
         '<p class="ttl" style="font-size:21px;line-height:1.6;text-align:center;margin:8px 0">هل كل المنتجات في فئة فرعية واحدة؟</p>' +
         '<div class="row" style="gap:12px"><button type="button" class="btn ' + (b.sameSub === true ? 'p' : 'w') + ' big full" data-act="bsamesub" data-v="1">نعم</button>' +
