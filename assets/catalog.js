@@ -218,7 +218,7 @@
       (p.flash ? '<span class="fbadge">ناي فلاش <span dir="ltr">-' + p.flash[1] + '%</span></span>' : '') + '<span class="zoomhint">اضغطي لتكبير الصورة</span></a>' +
       '<span class="pbrand" style="font-size:22px">' + esc(p.bname) + '</span><p class="pdesc" style="font-size:18px;margin:0">' + esc(p.desc) + '</p>' + price +
       '<span class="pill" style="font-size:14px;padding:2px 12px">' + esc(p.code) + '</span>' +
-      (p.details ? '<div class="card col"' + (p.from ? ' style="border:1.5px solid var(--red)"' : '') + '><span style="font-size:14px;font-weight:700;color:var(--pd)">تفاصيل إضافية</span><p style="margin:0;font-size:15px;line-height:1.8;color:#3A3935">' + esc(p.details) + '</p></div>' : '') +
+      (p.details ? '<div class="card col"' + (p.from ? ' style="border:1px solid var(--red)"' : '') + '><span style="font-size:14px;font-weight:700;color:var(--pd)">تفاصيل إضافية</span><p style="margin:0;font-size:15px;line-height:1.8;color:#3A3935">' + esc(p.details) + '</p></div>' : '') +
       '</div><div class="bottom">' + (n ? stepper(p.code, n, 'في طلبك: ', 'big')
         : '<button type="button" class="btn p big full" data-act="add" data-code="' + esc(p.code) + '">أضيفي للطلب</button>') + cartBar(true) + '</div></section>';
   };
