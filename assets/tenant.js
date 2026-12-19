@@ -707,7 +707,8 @@
       S.form.price = fv; S.form.dirty = true; refreshForm();
       var fp = document.getElementById('fromp'); if (fp) fp.textContent = fv || '…';
     }
-    if (t.id === 'btext') { S.bulk.text = t.value; document.getElementById('bparse').disabled = !t.value.trim(); }
+    // pasted or typed list: Arabic digits become English at once, on screen too
+    if (t.id === 'btext') { var bv = N.toEn(t.value); if (bv !== t.value) { var bp = t.selectionStart; t.value = bv; t.setSelectionRange(bp, bp); } S.bulk.text = bv; document.getElementById('bparse').disabled = !t.value.trim(); }
     if (t.hasAttribute('data-bd') || t.hasAttribute('data-bp') || t.hasAttribute('data-bx')) {
       var bi = +(t.getAttribute('data-bd') || t.getAttribute('data-bp') || t.getAttribute('data-bx')), it = S.bulk.items[bi];
       if (t.hasAttribute('data-bp')) { var pv = N.toEn(t.value).replace(/[^0-9]/g, '').slice(0, 6); if (pv !== t.value) t.value = pv; it.price = pv; }
