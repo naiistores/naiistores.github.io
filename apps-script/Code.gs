@@ -335,7 +335,7 @@ function buildCatalog_() {
   var tenants = rows_('Tenants').filter(function (t) { return t.status === 'active'; });
   var brandName = {};
   tenants.forEach(function (t) { brandName[t.brand_code] = t.brand_name; });
-  var products = rows_('Products').filter(function (p) { return p.status === 'normal' && p.available === 'yes' && brandName[p.brand_code]; });
+  var products = rows_('Products').filter(function (p) { return p.status === 'normal' && p.available === 'yes' && p.thumb_id && brandName[p.brand_code]; });
   // brands that have products, in sheet order, rotated one place every day
   var brands = tenants.map(function (t) { return t.brand_code; }).filter(function (b) {
     return products.some(function (p) { return p.brand_code === b; });
@@ -467,8 +467,9 @@ function tenantSave_(t, r) {
 }
 
 /**
- * Adds a pasted list of products in one go, without photos (photos are added later from «تعديل بيانات المنتج»).
- * r.items: [{desc, price, cat, sub}], at most 60. r.req makes a repeated send safe: nothing is added twice.
+ * Adds a pasted list of products in one go, without photos. They are saved «not available»; the tenant adds
+ * a photo to each from «منتجاتي», then turns it on herself (t.avail refuses a product with no photo).
+ * r.items: [{desc, details, price, cat, sub}], at most 60. r.req makes a repeated send safe: nothing is added twice.
  */
 function tenantBulk_(t, r) {
   var items = r.items;
@@ -477,12 +478,13 @@ function tenantBulk_(t, r) {
   var clean = [];
   for (var i = 0; i < items.length; i++) {
     var it = items[i] || {};
-    var bad = checkProduct_({ cat: it.cat, sub: it.sub, desc: toEn_(String(it.desc || '').trim()), details: '' });
+    var details = toEn_(String(it.details || '').trim());
+    var bad = checkProduct_({ cat: it.cat, sub: it.sub, desc: toEn_(String(it.desc || '').trim()), details: details });
     if (bad) return { ok: false, err: bad, i: i };
     var price = toEn_(it.price).replace(/[^0-9]/g, '').replace(/^0+/, '');
     if (price.length > 6) return { ok: false, err: 'price', i: i };
     var cat = cats.filter(function (c) { return c.n === it.cat; })[0];
-    clean.push({ desc: toEn_(String(it.desc).trim()), price: price, cat: it.cat, sub: cat.subs.length ? it.sub : '' });
+    clean.push({ desc: toEn_(String(it.desc).trim()), details: details, price: price, cat: it.cat, sub: cat.subs.length ? it.sub : '' });
   }
   var req = String(r.req || '');
   if (req) {
@@ -494,7 +496,7 @@ function tenantBulk_(t, r) {
     n++;
     return {
       code: t.brand_code + '-' + (n < 10 ? '0' + n : String(n)), brand_code: t.brand_code, full_id: '', thumb_id: '', desc: c.desc, price: c.price,
-      show_price: 'yes', details: '', cat: c.cat, sub: c.sub, available: 'yes', status: 'normal', date_added: now,
+      show_price: 'yes', details: c.details, cat: c.cat, sub: c.sub, available: 'no', status: 'normal', date_added: now,
       price_raised: c.price ? day : '', req_id: req ? req + ':' + i : ''
     };
   });
@@ -507,6 +509,8 @@ function tenantBulk_(t, r) {
 function tenantAvail_(t, r) {
   var p = findProduct_(t, r.code);
   if (!p) return { ok: false, err: 'gone' };
+  // a product from a pasted list has no photo yet: it cannot be shown to customers before it gets one
+  if (r.on && !p.thumb_id) return { ok: false, err: 'photo' };
   p.available = r.on ? 'yes' : 'no';
   writeRow_('Products', p);
   if (!r.on) cancelOffer_(p.code);

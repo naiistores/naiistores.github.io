@@ -40,10 +40,6 @@ var Naii = (function () {
 
   /** Photo link from a Drive file id (one fixed format; change it here only). */
   D.photo = function (id, size) { return id ? 'https://lh3.googleusercontent.com/d/' + id + '=s' + size : ''; };
-  /** Card for a product that has no photo yet: the category drawing (if any) and the brand name. */
-  D.noph = function (brand, icon) {
-    return '<span class="noph">' + (icon ? '<span class="ci ' + icon + '" aria-hidden="true"></span>' : '') + '<b>' + D.esc(brand) + '</b></span>';
-  };
 
   /** Green message that disappears by itself after 3 seconds. */
   var toastTimer = 0;

@@ -32,17 +32,19 @@
   // ------------- helpers -------------
   var avail = function () { return S.products.filter(function (p) { return p.avail; }); };
   var sorted = function () {
-    return S.products.slice().sort(function (a, b) { return (a.avail === b.avail ? 0 : a.avail ? -1 : 1) || a.n - b.n; });
+    // products still without a photo first (from a pasted list), then the available ones
+    return S.products.slice().sort(function (a, b) { return (!a.thumb === !b.thumb ? 0 : !a.thumb ? -1 : 1) || (a.avail === b.avail ? 0 : a.avail ? -1 : 1) || a.n - b.n; });
   };
   var flashCode = function () { return S.offer ? S.offer.code : ''; };
   var bar = function (title, sub, color, act) {
     return '<div class="bar soft" style="padding:28px 20px 12px"><div class="col" style="gap:0"><h1' + (color ? ' style="color:' + color + ';display:flex;align-items:center;gap:6px"' : '') + '>' + title + '</h1>' +
       (sub ? '<span class="hint">' + sub + '</span>' : '') + '</div>' + N.homeBtn(act || 'home') + '</div>';
   };
+  var LOCK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9A8FA6" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   var thumb = function (p, size) {
     return '<div class="phwrap" style="width:' + size + 'px;height:' + size + 'px;flex-shrink:0;border:1px solid #EFE8F7;border-radius:10px">' +
       (p.thumb ? '<img class="ph" loading="lazy" src="' + esc(p.thumb) + '" alt="">'
-        : '<span class="col" style="width:100%;height:100%;align-items:center;justify-content:center;gap:2px;color:var(--p);font-size:12px;font-weight:700;text-align:center;line-height:1.3">' + N.icons.camera + 'من غير<br>صورة</span>') + '</div>';
+        : '<button type="button" data-act="edit" data-code="' + esc(p.code) + '" aria-label="أضيفي صورة للمنتج" style="width:100%;height:100%;border:2px dashed var(--red);border-radius:10px;background:#FFF5F3;color:var(--red);font:inherit;font-size:13px;font-weight:700;line-height:1.35;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px">' + N.icons.camera + 'أضيفي<br>صورة</button>') + '</div>';
   };
 
   // ------------- screens -------------
@@ -56,7 +58,7 @@
       (h ? '<span style="font-size:13.5px;color:var(--red2);font-weight:600">' + h + ' غير متوفر ومخفي</span>' : '') + '</div>' +
       '<button type="button" class="btn p" data-act="new" style="min-height:120px;border-radius:16px;flex-direction:column;gap:10px"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span style="font-size:22px">إضافة منتج جديد</span></button>' +
       '<button type="button" class="btn w" data-act="bulk" style="min-height:76px;border-radius:16px;color:var(--ink);border:1.5px solid var(--pb)"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--p)" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>' +
-      '<span class="col" style="align-items:center;gap:0;line-height:1.35"><span style="font-size:19px">إضافة قائمة منتجات</span><span style="font-size:14.5px;font-weight:600;color:var(--mut)">(الصقي القائمة من واتساب، والصور بعدين)</span></span></button>' +
+      '<span class="col" style="align-items:center;gap:0;line-height:1.35"><span style="font-size:19px">إضافة قائمة منتجات</span><span style="font-size:14.5px;font-weight:600;color:var(--mut)">أكثر من منتج واحد - قص ولصق قائمة منتجات</span></span></button>' +
       '<button type="button" class="btn w" data-act="list" style="min-height:88px;border-radius:16px;color:var(--ink)">' + N.icons.grid + '<span class="col" style="align-items:center;gap:0;line-height:1.35"><span style="font-size:20px">منتجاتي</span><span style="font-size:16px;font-weight:600;color:var(--mut)">(عرض أو تعديل أو حذف)</span></span></button>' +
       '<button type="button" class="btn" data-act="flash" style="min-height:92px;border-radius:16px;background:var(--flash);color:#fff;justify-content:flex-start;padding:10px 18px;gap:10px"><svg width="52" height="52" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink:0"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>' +
       '<span class="col" style="gap:0;text-align:right;line-height:1.35"><span style="font-size:20px">ناي فلاش</span><span style="font-size:16px;font-weight:600;line-height:1.5">' + line + '</span></span><span style="margin-inline-start:auto;font-size:22px" aria-hidden="true">‹</span></button>' +
@@ -93,7 +95,7 @@
       (f.code ? '<div class="row"><span style="font-size:14px;color:var(--mut)">كود المنتج (تلقائي، لا يتغير):</span><span class="pill">' + esc(f.code) + '</span></div>' : '') + '</div>' +
       '<div class="scroll" id="sc" style="padding:14px 20px 20px">' +
       '<div class="card row" style="border-radius:16px;padding:10px;gap:14px"><div class="phwrap" style="width:140px;height:140px;flex-shrink:0;border-radius:10px;border:1px solid #EFE8F7;display:flex;align-items:center;justify-content:center">' +
-      (f.photo ? '<img class="ph" src="' + esc(f.photo) + '" alt="معاينة صورة المنتج">' : f.code ? '<span class="center" style="font-size:15px;font-weight:700;color:var(--p);line-height:1.6">المنتج لسه<br>من غير صورة.<br>أضيفي صورة</span>' : '<span class="hint center">الصورة<br>هتظهر هنا</span>') + '</div>' +
+      (f.photo ? '<img class="ph" src="' + esc(f.photo) + '" alt="معاينة صورة المنتج">' : f.code ? '<span class="center" style="font-size:16px;font-weight:700;color:var(--red);line-height:1.6">أضيفي صورة</span>' : '<span class="hint center">الصورة<br>هتظهر هنا</span>') + '</div>' +
       '<div class="col" style="flex:1;min-width:0"><span style="font-size:15px;font-weight:700">هكذا ستظهر الصورة للعميلة</span><span class="hint">الصورة تظهر <b>مربعة</b>. خلي المنتج في النص عشان ما يتقصش.</span></div></div>' +
       '<div class="row" style="gap:10px"><button type="button" class="btn w full" data-act="cam">' + N.icons.camera + 'تصوير بالكاميرا</button><button type="button" class="btn w full" data-act="gal">' + N.icons.gallery + 'اختيار من الصور</button></div>' +
       (f.noPhoto ? '<span class="err">ما وصلتناش صورة. جربي تاني، أو اختاري من الصور</span>' : '') +
@@ -219,13 +221,15 @@
       var inF = p.code === fc;
       var canSet = drafts !== '' && +drafts > 0 && drafts !== String(p.price) && !inF;
       var note = inF ? '' : p.price ? (p.show ? 'السعر في الكتالوج دلوقتي: ' : 'السعر المحفوظ: ') + p.price + ' جنيه' : 'لسه مفيش سعر في الكتالوج. اكتبيه بالأرقام';
-      return '<div class="card framed col" style="gap:10px" data-code="' + esc(p.code) + '"><div class="row" style="gap:12px;align-items:flex-start;opacity:' + (p.avail ? 1 : 0.5) + '">' + thumb(p, 76) +
+      return '<div class="card framed col" style="gap:10px" data-code="' + esc(p.code) + '"><div class="row" style="gap:12px;align-items:flex-start;opacity:' + (p.avail || !p.thumb ? 1 : 0.5) + '">' + thumb(p, 76) +
         '<div class="col" style="flex:1;min-width:0;gap:6px"><p style="margin:0;font-size:15px;font-weight:700;line-height:1.6">' + esc(p.desc) + '</p><span class="pill">' + esc(p.code) + '</span>' +
-        (p.thumb ? '' : '<span style="font-size:13.5px;font-weight:700;color:var(--p);line-height:1.6">من غير صورة. أضيفيها من «تعديل بيانات المنتج»</span>') + '</div></div>' +
+'</div></div>' +
         '<div class="row" style="gap:10px;background:' + (p.avail ? '#F6F0FC' : '#FBECE9') + ';border-radius:10px;padding:4px 10px">' +
-        '<button type="button" class="switch" role="switch" aria-checked="' + p.avail + '" aria-label="ظاهر في الكتالوج" data-act="avail" data-code="' + esc(p.code) + '"><span></span></button>' +
+        // no photo yet: the switch is locked (grey, a lock beside it); a touch says why
+        (p.thumb ? '<button type="button" class="switch" role="switch" aria-checked="' + p.avail + '" aria-label="ظاهر في الكتالوج" data-act="avail" data-code="' + esc(p.code) + '"><span></span></button>'
+          : '<span class="row" style="gap:4px;flex-shrink:0"><button type="button" class="switch" role="switch" aria-checked="false" aria-disabled="true" aria-label="ظاهر في الكتالوج (محتاج صورة الأول)" data-act="needphoto" data-code="' + esc(p.code) + '" style="opacity:.45;filter:grayscale(1)"><span></span></button>' + LOCK + '</span>') +
         '<div class="col" style="gap:0;line-height:1.4"><span style="font-size:15px;color:' + (p.avail ? 'var(--pd)' : 'var(--red2)') + '">' + (p.avail ? 'المنتج متوفر وظاهر في الكتالوج' : 'غير متوفر حالياً') + '</span>' +
-        '<span class="hint">' + (p.avail ? 'اضغطي لإخفائه' : 'المنتج مخفي عن العميلات') + '</span></div></div>' +
+        '<span class="hint"' + (!p.thumb && S.needPhoto === p.code ? ' style="color:var(--red);font-weight:700"' : '') + '>' + (p.avail ? 'اضغطي لإخفائه' : !p.thumb && S.needPhoto === p.code ? 'أضيفي صورة الأول عشان تقدري تخلي المنتج متوفر' : 'المنتج مخفي عن العميلات') + '</span></div></div>' +
         (inF ? '<span class="fpill" style="align-self:flex-start;padding:2px 10px">' + N.icons.bolt + 'في ناي فلاش النهارده: ' + S.offer.price + ' جنيه</span>' : '') +
         '<div class="col" style="gap:4px"><div class="row"><label for="pr_' + esc(p.code) + '" style="font-size:15px;font-weight:700;flex-shrink:0">السعر</label>' +
         '<div class="row inp" style="flex:1;min-width:0;gap:4px;padding:0 10px;min-height:44px' + (inF ? ';background:#F1EEF5' : '') + '"><input id="pr_' + esc(p.code) + '" data-price="' + esc(p.code) + '" type="text" inputmode="numeric" placeholder="مثال: 120" value="' + esc(drafts) + '"' + (inF ? ' disabled' : '') + ' style="flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:16px;padding:0"><span style="font-size:14px;color:var(--mut2)">جنيه</span></div>' +
@@ -242,11 +246,15 @@
     if (!list.length) items = '<div class="empty"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#B9A3D9" stroke-width="1.5" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>' +
       '<p class="ttl">لسه ما أضفتيش أي منتج</p><p class="muted" style="font-size:15px;line-height:1.7">صوّري منتجك واكتبي وصفه، وسيظهر في كتالوج ناي لآلاف العميلات.</p><button type="button" class="btn p big" data-act="new">إضافة أول منتج</button></div>';
     var sub = !list.length ? 'لا توجد منتجات بعد' : hidden ? hidden + ' غير متوفر ومخفي من الكتالوج' : 'كلها ظاهرة في الكتالوج';
-    return '<section class="screen">' + bar('منتجاتي (' + list.length + ')', sub) + '<div class="scroll" id="sc" style="padding:14px 20px 24px;gap:14px">' + items + '</div></section>';
+    var noPh = list.filter(function (p) { return !p.thumb; }).length;
+    var head = noPh ? '<div class="row" style="gap:8px;background:#FFF0EC;border:1.5px solid #F2C4B8;border-radius:12px;padding:10px 12px;color:var(--red2);font-size:15.5px;font-weight:700;line-height:1.6">' + N.icons.camera + '<span>' + noPh + ' منتج لسه من غير صورة. اضغطي «أضيفي صورة» على كل منتج.</span></div>' : '';
+    return '<section class="screen">' + bar('منتجاتي (' + list.length + ')', sub) + '<div class="scroll" id="sc" style="padding:14px 20px 24px;gap:14px">' + head + items + '</div></section>';
   };
 
   // ----- pasted list (from WhatsApp) -----
-  // turns the pasted text into groups of {desc, price}; each bold line starts a new group
+  // turns the pasted text into products: each line with a price at its end (or a «-» in front) is a product;
+  // a bold line (*…*) is a heading: a size heading («2/1 ك», «250 جم») goes with each product under it,
+  // a name heading goes before lines that are only a size («1ك 250»)
   var SIZE_ONLY = /^(\d+(\.\d+)?\s*\/\s*\d+|\d+(\.\d+)?)\s*(ك|كيلو|كجم|كيلو جرام|جم|جرام|لتر|ل|مل|kg|g|ml)\.?$/i;
   var sizeText = function (s) {
     var m = s.replace(/\s+/g, ' ').match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+)\s*(.*)$/), unit;
@@ -262,9 +270,15 @@
     unit = /^(ك|كيلو|كجم|كيلو جرام|kg)$/i.test(m[2]) ? 'كيلو' : /^(جم|جرام|g)$/i.test(m[2]) ? 'جم' : m[2];
     return m[1] + ' ' + unit;
   };
+  // main description = the product + its size, 7 words at most; the words over that go to the details
+  var splitDesc = function (name, size, price) {
+    name = name.replace(/(\d+\s*\/\s*\d+)\s*(ك|كيلو|كجم)(?=\s|$)/g, function (x) { return sizeText(x); }).replace(/\s+/g, ' ').trim();
+    var w = name ? name.split(' ') : [], sw = size ? size.split(' ').length : 0, keep = Math.max(1, 7 - sw);
+    return { desc: w.slice(0, keep).concat(size ? [size] : []).join(' '), details: w.slice(keep).join(' '), price: price.replace(/^0+/, ''), cat: '', sub: '' };
+  };
   var parseList = function (text) {
     var groups = [], g = null;
-    var start = function (title, size, name) { g = { title: title, size: size, name: name, items: [], plain: [] }; groups.push(g); };
+    var start = function (size, name) { g = { size: size, name: name, items: [], plain: [] }; groups.push(g); };
     N.toEn(text).split(/\r?\n/).forEach(function (raw) {
       var bold = /\*[^*]+\*/.test(raw);
       var s = raw.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{20E3}]/gu, ' ')
@@ -277,101 +291,88 @@
       if (m && m[1].trim() && !/[\/]$/.test(m[1].trim())) { price = m[2]; name = m[1].trim(); }
       if (!price && (bold || /:$/.test(s))) {
         var t = s.replace(/:$/, '').trim();
-        if (SIZE_ONLY.test(t)) start(t, sizeText(t), '');
-        else start(t, '', t.replace(/\d+(\.\d+)?\s*%/g, '').replace(/\s+/g, ' ').trim());
+        if (SIZE_ONLY.test(t)) start(sizeText(t), '');
+        else start('', t.replace(/\d+(\.\d+)?\s*%/g, '').replace(/\s+/g, ' ').trim());
         return;
       }
-      if (!g) start('', '', '');
+      if (!g) start('', '');
       if (price || bullet) {
-        var desc = name;
-        if (SIZE_ONLY.test(name)) desc = (g.name ? g.name + ' ' : '') + sizeText(name);
-        else if (g.size) desc = name + ' ' + g.size;
-        // «4/1 ك» inside the line also reads «ربع كيلو»
-        desc = desc.replace(/(\d+\s*\/\s*\d+)\s*(ك|كيلو|كجم)(?=\s|$)/g, function (x) { return sizeText(x); });
-        g.items.push({ desc: desc.replace(/\s+/g, ' ').trim(), price: price.replace(/^0+/, ''), on: true });
+        if (SIZE_ONLY.test(name)) g.items.push(splitDesc(g.name, sizeText(name), price));
+        else g.items.push(splitDesc(name, g.size, price));
       } else if (!/%|:$/.test(s)) g.plain.push(s);
     });
-    // a group with no priced or bulleted lines: its plain lines are the products (a list with no prices)
+    // a part of the list with no prices and no «-» lines: its plain lines are the products (a list with no prices)
+    var out = [];
     groups.forEach(function (x) {
-      if (!x.items.length) x.items = x.plain.map(function (p) { return { desc: x.size ? p + ' ' + x.size : p, price: '', on: true }; });
+      (x.items.length ? x.items : x.plain.map(function (p) { return splitDesc(p, x.size, ''); })).forEach(function (it) { if (it.desc) out.push(it); });
     });
-    return groups.filter(function (x) { return x.items.length; }).map(function (x) { return { title: x.title, cat: '', sub: '', items: x.items }; });
+    return out;
   };
-
+  var catOf = function (n) { return S.cats.filter(function (c) { return c.n === n; })[0]; };
+  // the first thing still missing, as {i: product number, msg}
   var bulkState = function () {
-    var b = S.bulk, n = 0, msg = '';
-    b.groups.forEach(function (g) {
-      var on = g.items.filter(function (it) { return it.on; });
-      if (!on.length) return;
-      n += on.length;
-      var cat = S.cats.filter(function (c) { return c.n === g.cat; })[0], name = '«' + (g.title || 'المنتجات') + '»';
-      if (!msg && !cat) msg = 'اختاري القسم لمجموعة ' + name;
-      else if (!msg && cat.subs.length && cat.subs.indexOf(g.sub) < 0) msg = 'اختاري القسم الفرعي لمجموعة ' + name;
-      on.forEach(function (it) {
-        var w = N.words(it.desc);
-        if (!msg && !w) msg = 'في منتج من غير وصف. اكتبيه أو شيلي علامة ✓ من جنبه';
-        if (!msg && w > 7) msg = 'في وصف أطول من 7 كلمات (باللون الأحمر). اختصريه الأول';
-      });
-    });
-    if (!n && !msg) msg = 'علّمي ✓ على منتج واحد على الأقل';
-    return { n: n, ok: !msg, msg: msg };
+    var items = S.bulk.items;
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i], w = N.words(it.desc), cat = catOf(it.cat);
+      if (!w) return { i: i, msg: 'اكتبي وصف المنتج' };
+      if (w > 7) return { i: i, msg: 'الوصف أطول من 7 كلمات. انقلي الباقي للوصف الإضافي' };
+      if (it.details.length > 200) return { i: i, msg: 'الوصف الإضافي أطول من 200 حرف' };
+      if (!cat) return { i: i, msg: 'اختاري الفئة الرئيسية' };
+      if (cat.subs.length && cat.subs.indexOf(it.sub) < 0) return { i: i, msg: 'اختاري الفئة الفرعية' };
+    }
+    return null;
+  };
+  var catOptions = function (sel, first) {
+    return '<option value="">' + first + '</option>' + S.cats.map(function (c) { return '<option' + (c.n === sel ? ' selected' : '') + '>' + esc(c.n) + '</option>'; }).join('');
+  };
+  var bulkBox = function (it, i) {
+    var cat = catOf(it.cat), subs = cat ? cat.subs : [], w = N.words(it.desc), bad = S.bulk.bad && S.bulk.bad.i === i;
+    return '<div class="col" id="bx_' + i + '" style="position:relative;gap:8px;padding:12px 12px 12px;border:2.5px solid var(--p);border-radius:16px;background:#fff">' +
+      '<button type="button" data-act="bdel" data-i="' + i + '" aria-label="مسح المنتج من القائمة" style="position:absolute;top:-12px;left:-10px;width:30px;height:30px;border-radius:50%;border:2px solid var(--p);background:#fff;color:var(--p);font-size:17px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;padding:0">✕</button>' +
+      '<div class="row" style="gap:8px;align-items:stretch">' +
+      '<input type="text" class="inp' + (w > 7 ? ' bad' : '') + '" data-bd="' + i + '" value="' + esc(it.desc) + '" placeholder="وصف المنتج" aria-label="وصف المنتج" style="flex:1;min-width:0;min-height:44px;padding:0 10px;font-weight:700">' +
+      '<div class="row inp" style="width:92px;flex-shrink:0;min-height:44px;gap:2px;padding:0 8px"><input type="text" inputmode="numeric" data-bp="' + i + '" value="' + esc(it.price) + '" placeholder="السعر" aria-label="السعر" style="flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:16px;padding:0"><span style="font-size:13px;color:var(--mut2)">ج</span></div></div>' +
+      '<span class="hint" id="bw_' + i + '" style="margin-top:-4px;' + (w > 7 ? 'color:var(--red);font-weight:700' : '') + '">' + w + '/7 كلمات</span>' +
+      '<textarea class="inp" data-bx="' + i + '" rows="1" placeholder="وصف إضافي (اختياري)" aria-label="وصف إضافي" style="min-height:40px;padding:8px 10px;font-size:15px;resize:none;overflow:hidden">' + esc(it.details) + '</textarea>' +
+      '<select class="inp" data-bcat="' + i + '" aria-label="الفئة الرئيسية" style="min-height:42px">' + catOptions(it.cat, 'اختيار الفئة الرئيسية') + '</select>' +
+      (cat && !subs.length ? '' : '<select class="inp" data-bsub="' + i + '" aria-label="الفئة الفرعية" style="min-height:42px"' + (cat ? '' : ' disabled') + '><option value="">اختيار الفئة الفرعية</option>' +
+        subs.map(function (x) { return '<option' + (x === it.sub ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>') +
+      (bad ? '<span class="err" id="bbad">' + esc(S.bulk.bad.msg) + '</span>' : '') + '</div>';
   };
   var screenBulk = function () {
     var b = S.bulk;
     if (b.step === 'paste') {
       return '<section class="screen">' + bar('إضافة قائمة منتجات', 'كل منتج في سطر، والسعر في آخر السطر', '', 'leave') +
         '<div class="scroll" id="sc" style="padding:14px 20px 20px">' +
-        '<div class="note" style="background:#F3ECFB;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.8;color:#3A2F45">انسخي قائمة منتجاتك من واتساب والصقيها هنا. بعدها هنفصلها منتجات، وتراجعيها وتختاري القسم قبل ما تتضاف.<br><b>المنتجات هتتضاف من غير صور</b>، وتقدري تضيفي صورة لكل منتج بعدين من «منتجاتي».</div>' +
-        '<textarea id="btext" class="inp" rows="14" placeholder="مثال:&#10;*لانشون*&#10;لانشون لحم ساده 120&#10;لانشون بيف 120">' + esc(b.text) + '</textarea>' +
+        '<div style="background:#F3ECFB;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.8;color:#3A2F45">انسخي قائمة منتجاتك من واتساب والصقيها هنا، وبعدين اضغطي «افصلي القائمة».<br>المنتجات هتتحفظ <b>غير متوفرة</b> لحد ما تضيفي صورة لكل منتج من «منتجاتي».</div>' +
+        '<textarea id="btext" class="inp" rows="14" placeholder="مثال:&#10;لانشون لحم ساده 120&#10;لانشون بيف 120&#10;برجر لحم نص كيلو 250">' + esc(b.text) + '</textarea>' +
         (b.err ? '<span class="err">' + b.err + '</span>' : '') +
-        '</div><div class="bottom" style="background:var(--bg);border-top:none"><button type="button" class="btn p big full" id="bparse" data-act="bparse"' + (b.text.trim() ? '' : ' disabled') + '>افصلي القائمة</button></div></section>';
+        '<button type="button" class="btn p big full" id="bparse" data-act="bparse"' + (b.text.trim() ? '' : ' disabled') + '>افصلي القائمة</button></div></section>';
     }
-    var st = bulkState(), total = 0;
-    b.groups.forEach(function (g) { total += g.items.length; });
-    var groups = b.groups.map(function (g, gi) {
-      var cat = S.cats.filter(function (c) { return c.n === g.cat; })[0], subs = cat ? cat.subs : [];
-      var catOpts = '<option value="">اختاري القسم</option>' + S.cats.map(function (c) { return '<option' + (c.n === g.cat ? ' selected' : '') + '>' + esc(c.n) + '</option>'; }).join('');
-      var subOpts = '<option value="">اختاري القسم الفرعي</option>' + subs.map(function (x) { return '<option' + (x === g.sub ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('');
-      var rows = g.items.map(function (it, ii) {
-        var id = gi + '-' + ii, w = N.words(it.desc), long = it.on && w > 7;
-        return '<div class="col" style="gap:6px;padding:8px 10px;border:1px solid #EFE8F7;border-radius:12px;opacity:' + (it.on ? 1 : 0.5) + '" id="br_' + id + '">' +
-          '<div class="row" style="gap:8px"><input type="checkbox" data-bc="' + id + '"' + (it.on ? ' checked' : '') + ' aria-label="إضافة هذا المنتج" style="width:24px;height:24px;flex-shrink:0;accent-color:var(--p)">' +
-          '<input type="text" class="inp' + (long ? ' bad' : '') + '" data-bd="' + id + '" value="' + esc(it.desc) + '" aria-label="وصف المنتج" style="flex:1;min-width:0;min-height:44px;padding:0 10px"></div>' +
-          '<div class="row" style="gap:8px;padding-inline-start:32px"><span style="font-size:14px;font-weight:700">السعر</span>' +
-          '<div class="row inp" style="width:120px;min-height:40px;gap:4px;padding:0 8px"><input type="text" inputmode="numeric" data-bp="' + id + '" value="' + esc(it.price) + '" placeholder="من غير" aria-label="السعر" style="flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:16px;padding:0"><span style="font-size:13px;color:var(--mut2)">جنيه</span></div>' +
-          '<span class="hint" id="bw_' + id + '" style="margin-inline-start:auto' + (long ? ';color:var(--red);font-weight:700' : '') + '">' + w + '/7 كلمات</span></div></div>';
-      }).join('');
-      return '<div class="card col" style="gap:10px;border-radius:16px;padding:12px">' +
-        '<div style="font-size:17px;font-weight:700;color:var(--pd);line-height:1.5">' + esc(g.title || 'المنتجات') + ' <span class="hint">(' + g.items.length + ' منتج)</span></div>' +
-        '<select class="inp" data-gcat="' + gi + '" aria-label="القسم الرئيسي">' + catOpts + '</select>' +
-        (subs.length || !cat ? '<select class="inp" data-gsub="' + gi + '" aria-label="القسم الفرعي"' + (cat ? '' : ' disabled') + '>' + subOpts + '</select>' : '') +
-        rows + '</div>';
-    }).join('');
-    return '<section class="screen">' + bar('راجعي القائمة', 'لقينا ' + total + ' منتج في ' + b.groups.length + (b.groups.length > 1 ? ' مجموعات' : ' مجموعة'), '', 'leave') +
-      '<div class="scroll" id="sc" style="padding:14px 20px 20px">' +
-      '<div class="note" style="background:#F3ECFB;border-radius:12px;padding:10px 12px;font-size:14.5px;line-height:1.8;color:#3A2F45">راجعي الوصف والسعر، واختاري القسم لكل مجموعة. شيلي علامة ✓ من أي سطر مش منتج. المنتج اللي من غير سعر يتضاف عادي، وتكتبي سعره بعدين من «منتجاتي».</div>' +
-      '<button type="button" class="btn w sm" data-act="bback" style="align-self:flex-start">› رجوع لتعديل النص</button>' +
-      groups + '</div><div class="bottom" style="background:var(--bg);border-top:none"><span class="err center" id="bmiss"' + (st.msg ? '' : ' hidden') + '>' + esc(st.msg) + '</span>' +
-      '<button type="button" class="btn p big full" id="bsend" data-act="bsend"' + (st.ok ? '' : ' disabled') + '>' + (st.n ? 'إضافة ' + st.n + ' منتج للكتالوج' : 'إضافة المنتجات') + '</button></div></section>';
-  };
-  var refreshBulk = function () {
-    var st = bulkState(), $ = function (id) { return document.getElementById(id); };
-    if (!$('bsend')) return;
-    $('bsend').disabled = !st.ok;
-    $('bsend').textContent = st.n ? 'إضافة ' + st.n + ' منتج للكتالوج' : 'إضافة المنتجات';
-    $('bmiss').textContent = st.msg; $('bmiss').hidden = !st.msg;
+    if (b.step === 'ask') {
+      return '<section class="screen">' + bar('إضافة قائمة منتجات', 'لقينا ' + b.items.length + ' منتج', '', 'leave') +
+        '<div class="scroll" id="sc" style="padding:24px 20px 20px;gap:16px">' +
+        '<p class="ttl" style="font-size:21px;line-height:1.6;text-align:center;margin:8px 0">هل كل المنتجات في فئة رئيسية واحدة؟</p>' +
+        '<div class="row" style="gap:12px"><button type="button" class="btn ' + (b.same === true ? 'p' : 'w') + ' big full" data-act="bsame" data-v="1">نعم</button>' +
+        '<button type="button" class="btn w big full" data-act="bsame" data-v="0">لا</button></div>' +
+        (b.same === true ? '<label for="bcatall" style="font-size:16px;font-weight:700;margin-top:6px">اختاري الفئة الرئيسية</label>' +
+          '<select id="bcatall" class="inp">' + catOptions(b.cat, 'اختيار الفئة الرئيسية') + '</select>' +
+          '<span class="hint">تقدري تغيريها لأي منتج بعدين</span>' +
+          '<button type="button" class="btn p big full" data-act="bnext"' + (b.cat ? '' : ' disabled') + '>كمّلي</button>' : '') +
+        '</div></section>';
+    }
+    return '<section class="screen">' + bar('راجعي المنتجات (' + b.items.length + ')', 'عدّلي اللي محتاج، واختاري الفئة الفرعية لكل منتج', '', 'leave') +
+      '<div class="scroll" id="sc" style="padding:18px 20px 24px;gap:18px">' + b.items.map(bulkBox).join('') +
+      '<button type="button" class="btn p big full" data-act="bsend">إدخال المنتجات (' + b.items.length + ')</button>' +
+      '<button type="button" class="btn w sm" data-act="bback" style="align-self:center">› رجوع لتعديل النص</button></div></section>';
   };
   var sendBulk = function () {
-    var b = S.bulk, st = bulkState();
-    if (!st.ok) return;
-    var items = [];
-    b.groups.forEach(function (g) {
-      var cat = S.cats.filter(function (c) { return c.n === g.cat; })[0];
-      g.items.forEach(function (it) {
-        if (it.on) items.push({ desc: N.toEn(it.desc.trim()).replace(/\s+/g, ' '), price: N.toEn(it.price).replace(/[^0-9]/g, '').replace(/^0+/, ''), cat: g.cat, sub: cat.subs.length ? g.sub : '' });
-      });
+    var b = S.bulk;
+    var items = b.items.map(function (it) {
+      var cat = catOf(it.cat);
+      return { desc: N.toEn(it.desc.trim()).replace(/\s+/g, ' '), details: it.details.trim(), price: N.toEn(it.price).replace(/[^0-9]/g, '').replace(/^0+/, ''), cat: it.cat, sub: cat.subs.length ? it.sub : '' };
     });
-    var sending = N.modal('<div class="col center" style="align-items:center;gap:14px"><div class="spin"></div><p class="ttl">جاري إضافة ' + items.length + ' منتج…</p><p class="sub">ما تقفليش الصفحة لحد ما يخلص</p></div>', []);
+    var sending = N.modal('<div class="col center" style="align-items:center;gap:14px"><div class="spin"></div><p class="ttl">جاري إدخال ' + items.length + ' منتج…</p><p class="sub">ما تقفليش الصفحة لحد ما يخلص</p></div>', []);
     // sent in parts of 50; each part has its own number, so sending it again never adds it twice
     var parts = [];
     for (var i = 0; i < items.length; i += 50) parts.push(items.slice(i, i + 50));
@@ -390,16 +391,22 @@
       return reload().catch(function () { }).then(function () {
         sending();
         S.screen = 'home'; render();
-        N.modal('<div class="col" style="align-items:center;gap:10px;text-align:center"><div style="width:54px;height:54px;border-radius:50%;background:var(--pl);display:flex;align-items:center;justify-content:center">' + N.icons.check + '</div>' +
-          '<p class="ttl">تم إضافة ' + added + ' منتج للكتالوج</p><p class="sub">المنتجات ظاهرة للعميلات من غير صور. أضيفي صورة لكل منتج من «منتجاتي» ← «تعديل بيانات المنتج».</p></div>', [
-          { t: 'منتجاتي', c: 'p', f: function () { S.screen = 'list'; render(); } },
-          { t: N.icons.home + 'الرئيسية', c: 'w' }
-        ]);
+        // green message; a touch anywhere closes it and leaves her on the home page
+        var g = document.createElement('div');
+        g.id = 'bdone';
+        g.setAttribute('role', 'alert');
+        g.style.cssText = 'position:fixed;inset:0;z-index:60;background:#1F8A4C;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px;text-align:center';
+        g.innerHTML = '<div style="width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' +
+          '<p style="margin:0;font-size:26px;font-weight:700">اتضاف ' + added + ' منتج</p>' +
+          '<p style="margin:0;font-size:19px;font-weight:600;line-height:1.8">ادخلي صور المنتجات بالضغط على زر «منتجاتي»</p>' +
+          '<p style="margin:12px 0 0;font-size:15px;opacity:.85">المسي الشاشة للرجوع للرئيسية</p>';
+        g.addEventListener('click', function () { g.remove(); });
+        document.body.appendChild(g);
       });
     }).catch(function (e) {
       sending();
       if (e && e.message === 'link') return stopped();
-      N.modal('<p class="ttl center">ما قدرناش نضيف المنتجات</p><p class="sub center">غالباً الإنترنت ضعيف. القائمة لسه موجودة، ومفيش منتج هيتضاف مرتين.</p>', [
+      N.modal('<p class="ttl center">ما قدرناش ندخل المنتجات</p><p class="sub center">غالباً الإنترنت ضعيف. القائمة لسه موجودة، ومفيش منتج هيتضاف مرتين.</p>', [
         { t: 'إعادة المحاولة', c: 'p', f: sendBulk },
         { t: 'إلغاء', c: 'w' }
       ]);
@@ -472,24 +479,50 @@
       } else { S.form = null; S.bulk = null; S.screen = 'home'; render(); }
     },
     'new': function () { S.form = newForm(); S.screen = 'form'; render(); },
-    bulk: function () { S.bulk = { step: 'paste', text: '', groups: [], err: '', req: '' }; S.screen = 'bulk'; render(); },
+    bulk: function () { S.bulk = { step: 'paste', text: '', items: [], err: '', req: '', same: null, cat: '', bad: null }; S.screen = 'bulk'; render(); },
     bparse: function () {
-      var b = S.bulk, groups = parseList(b.text), n = 0;
-      groups.forEach(function (g) { n += g.items.length; });
-      if (!n) { b.err = 'ما لقيناش منتجات في النص. اتأكدي إن كل منتج في سطر لوحده.'; return keepRender(); }
+      var b = S.bulk, items = parseList(b.text);
+      if (!items.length) { b.err = 'ما لقيناش منتجات في النص. اتأكدي إن كل منتج في سطر لوحده.'; return keepRender(); }
+      if (items.length > 100) { b.err = 'القائمة فيها ' + items.length + ' منتج. الحد 100 منتج في المرة. قسّميها على مرتين.'; return keepRender(); }
       // each new reading of the list is a new send
-      b.err = ''; b.groups = groups; b.step = 'review';
+      b.err = ''; b.items = items; b.step = 'ask'; b.same = null; b.cat = ''; b.bad = null;
       b.req = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       render();
     },
-    bback: function () { S.bulk.step = 'paste'; render(); },
-    bsend: function () {
-      var n = bulkState().n;
-      N.modal('<p class="ttl">هتضيفي ' + n + ' منتج للكتالوج من غير صور. متأكدة؟</p><p class="sub">هيظهروا للعميلات على طول بكارت فيه اسم البراند، لحد ما تضيفي الصور من «منتجاتي».</p>', [
-        { t: 'نعم، أضيفيهم', c: 'p', f: sendBulk },
-        { t: 'رجوع للمراجعة', c: 'w' }
+    bsame: function (el) {
+      var b = S.bulk;
+      if (el.getAttribute('data-v') === '1') { b.same = true; keepRender(); return; }
+      b.same = false; b.step = 'rows'; render();
+    },
+    bnext: function () {
+      var b = S.bulk;
+      b.items.forEach(function (it) { it.cat = b.cat; it.sub = ''; });
+      b.step = 'rows'; render();
+    },
+    bback: function () { S.bulk.step = 'paste'; S.bulk.bad = null; render(); },
+    bdel: function (el) {
+      var b = S.bulk, i = +el.getAttribute('data-i'), it = b.items[i];
+      N.modal('<p class="ttl">تمسحي «' + esc(it.desc) + '» من القائمة؟</p>', [
+        { t: 'نعم، امسحيه', c: 'red', f: function () {
+          b.items.splice(i, 1); b.bad = null;
+          if (!b.items.length) { b.step = 'paste'; b.err = 'مسحتي كل المنتجات. الصقي القائمة تاني.'; }
+          keepRender();
+        } },
+        { t: 'لا', c: 'w' }
       ]);
     },
+    bsend: function () {
+      var b = S.bulk, bad = bulkState();
+      b.bad = bad;
+      if (bad) {
+        keepRender();
+        var box = document.getElementById('bx_' + bad.i);
+        if (box) box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        return;
+      }
+      sendBulk();
+    },
+    needphoto: function (el) { S.needPhoto = el.getAttribute('data-code'); keepRender(); },
     list: function () { S.screen = 'list'; render(); },
     flash: function () { S.screen = 'flash'; render(); },
     edit: function (el) { var p = S.products.filter(function (x) { return x.code === el.getAttribute('data-code'); })[0]; if (!p) return; S.form = newForm(p); S.screen = 'form'; render(); },
@@ -577,13 +610,6 @@
       ]);
     }
   });
-  // word count of one row of the pasted list: red when a ticked row is over 7 words
-  var markWords = function (id) {
-    var ii = id.split('-'), it = S.bulk.groups[+ii[0]].items[+ii[1]], w = N.words(it.desc), long = it.on && w > 7;
-    var box = document.getElementById('br_' + id), l = document.getElementById('bw_' + id);
-    box.querySelector('[data-bd]').classList.toggle('bad', long);
-    l.textContent = w + '/7 كلمات'; l.style.color = long ? 'var(--red)' : ''; l.style.fontWeight = long ? '700' : '';
-  };
   app.addEventListener('input', function (e) {
     var t = e.target;
     if (t.id === 'fdesc' || t.id === 'fdet') {
@@ -592,15 +618,19 @@
       S.form.dirty = true; refreshForm();
     }
     if (t.id === 'btext') { S.bulk.text = t.value; document.getElementById('bparse').disabled = !t.value.trim(); }
-    if (t.hasAttribute('data-bd') || t.hasAttribute('data-bp')) {
-      var bid = (t.getAttribute('data-bd') || t.getAttribute('data-bp')).split('-'), it = S.bulk.groups[+bid[0]].items[+bid[1]];
+    if (t.hasAttribute('data-bd') || t.hasAttribute('data-bp') || t.hasAttribute('data-bx')) {
+      var bi = +(t.getAttribute('data-bd') || t.getAttribute('data-bp') || t.getAttribute('data-bx')), it = S.bulk.items[bi];
       if (t.hasAttribute('data-bp')) { var pv = N.toEn(t.value).replace(/[^0-9]/g, '').slice(0, 6); if (pv !== t.value) t.value = pv; it.price = pv; }
       else {
         var dv = N.toEn(t.value); if (dv !== t.value) { var dp = t.selectionStart; t.value = dv; t.setSelectionRange(dp, dp); }
-        it.desc = dv;
-        markWords(bid.join('-'));
+        if (t.hasAttribute('data-bx')) { it.details = dv; t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+        else {
+          it.desc = dv;
+          var bw = N.words(dv), wl = document.getElementById('bw_' + bi);
+          wl.textContent = bw + '/7 كلمات'; wl.style.color = bw > 7 ? 'var(--red)' : ''; wl.style.fontWeight = bw > 7 ? '700' : '';
+          t.classList.toggle('bad', bw > 7);
+        }
       }
-      refreshBulk();
     }
     if (t.hasAttribute('data-price')) {
       var code = t.getAttribute('data-price'), val = N.toEn(t.value).replace(/[^0-9]/g, '');
@@ -615,22 +645,9 @@
     var t = e.target;
     if (t.id === 'fcat') { S.form.cat = t.value; S.form.sub = ''; S.form.dirty = true; keepRender(); }
     if (t.id === 'fsub') { S.form.sub = t.value; S.form.dirty = true; refreshForm(); }
-    if (t.hasAttribute('data-bc')) {
-      var cid = t.getAttribute('data-bc'), ci = cid.split('-');
-      S.bulk.groups[+ci[0]].items[+ci[1]].on = t.checked;
-      document.getElementById('br_' + cid).style.opacity = t.checked ? 1 : 0.5;
-      markWords(cid); refreshBulk();
-    }
-    // a main section chosen for one group also goes to the groups after it that have none yet (the sub section is chosen for each group)
-    if (t.hasAttribute('data-gcat')) {
-      var gi = +t.getAttribute('data-gcat');
-      S.bulk.groups.forEach(function (g, j) { if (j === gi || (j > gi && !g.cat)) { g.cat = t.value; g.sub = ''; } });
-      keepRender();
-    }
-    if (t.hasAttribute('data-gsub')) {
-      S.bulk.groups[+t.getAttribute('data-gsub')].sub = t.value;
-      refreshBulk();
-    }
+    if (t.id === 'bcatall') { S.bulk.cat = t.value; keepRender(); }
+    if (t.hasAttribute('data-bcat')) { var ci = S.bulk.items[+t.getAttribute('data-bcat')]; ci.cat = t.value; ci.sub = ''; keepRender(); }
+    if (t.hasAttribute('data-bsub')) { S.bulk.items[+t.getAttribute('data-bsub')].sub = t.value; }
     if (t.hasAttribute('data-disc')) { S.flashPick[t.getAttribute('data-disc')] = t.value; S.flashErr = {}; keepRender(); }
   });
   window.addEventListener('beforeunload', function (e) { if ((S.screen === 'form' && S.form && S.form.dirty) || (S.screen === 'bulk' && S.bulk && S.bulk.text.trim())) { e.preventDefault(); e.returnValue = ''; } });
