@@ -119,9 +119,95 @@
         '<span><b>اختاري البوكس إذا السعر بيختلف حسب المقاس أو الطلب</b><br><span class="hint" style="font-size:14.5px;line-height:1.7">العميلة هتشوف «يبدأ من <span id="fromp">' + (f.price ? esc(f.price) : '…') + '</span> جنيه»، وتحته رقم واتساب ناي للتواصل. في خانة التفاصيل الإضافية اللي فوق لازم تكتبي إمتى السعر ممكن يتغير، أو اكتبي «السعر حسب التصميم».</span>' +
         '<br><span style="font-size:14.5px;font-weight:700;color:var(--red2)">ملاحظة: هذا المنتج لن يكون في ناي فلاش.</span></span></label>' : '') +
       '</div>' +
+      // a new product can be filled from two photos: the catalogue page (its words) and the product itself
+      (f.code ? '' : '<button type="button" class="btn w full" data-act="ocrOpen" style="margin-top:10px;min-height:52px;font-size:16px;border:2px solid var(--p)">' + N.icons.gallery + 'منتج من صورة كتالوج</button>') +
       '</div><div class="bottom" style="background:var(--bg);border-top:none"><span class="err center" id="fmiss"></span>' +
       '<button type="button" class="btn p big full" id="fsend" data-act="save">' + (f.publish ? 'إرسال ونشر المنتج' : 'حفظ التعديلات') + '</button></div></section>';
   };
+  // ----- «منتج من صورة كتالوج»: two photos → the words go to the description and details, the photo to the product -----
+  var screenOcr = function () {
+    var o = S.ocr;
+    var part = function (n, title, img, cam, gal) {
+      return '<div class="card col" style="gap:12px;border-radius:16px;padding:14px 10px' + (img ? ';border:2px solid var(--p)' : '') + '">' +
+        '<p style="margin:0;font-size:18px;font-weight:700;line-height:1.6">' + n + '- ' + title + '</p>' +
+        (img ? '<div class="row" style="gap:12px"><img src="' + esc(img) + '" alt="" style="width:90px;height:90px;object-fit:cover;border-radius:10px;border:1px solid #EFE8F7;flex-shrink:0">' +
+          '<span style="font-size:15.5px;font-weight:700;color:var(--pd)">✓ تمام، الصورة اتضافت</span></div>' : '') +
+        '<div class="row" style="gap:8px"><button type="button" class="btn w full" data-act="' + gal + '" style="padding:0 6px;white-space:nowrap">' + N.icons.gallery + 'اختيار من الصور</button>' +
+        '<button type="button" class="btn w full" data-act="' + cam + '" style="padding:0 6px;white-space:nowrap">' + N.icons.camera + 'تصوير بالكاميرا</button></div></div>';
+    };
+    return '<section class="screen">' + bar('منتج من صورة كتالوج', 'هنقرا الكلام ونترجمه لك', '', 'leave') +
+      '<div class="scroll" id="sc" style="padding:18px 20px 20px;gap:0">' +
+      part(1, 'ادخال صورة بيانات المنتج', o.page, 'ocrPageCam', 'ocrPageGal') +
+      '<div style="height:28px"></div>' +
+      part(2, 'ادخال صورة المنتج بأكبر زووم ممكن', o.prod && o.prod.thumb, 'ocrProdCam', 'ocrProdGal') +
+      (o.err ? '<span class="err" style="font-size:15px;margin-top:12px">' + o.err + '</span>' : '') +
+      '<div style="height:24px"></div>' +
+      '<button type="button" class="btn w full" data-act="ocrBack">› الرجوع لتفاصيل المنتج</button>' +
+      '</div></section>';
+  };
+  /** The catalogue page is only made smaller (no square crop), so all its words stay in the photo. */
+  var shrinkPage = function (file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, 1600 / Math.max(w, h));
+        var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+        var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+        x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        var d = c.toDataURL('image/jpeg', 0.85);
+        resolve(d.length > 2600000 ? c.toDataURL('image/jpeg', 0.7) : d);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('img')); };
+      img.src = url;
+    });
+  };
+  var pickOcr = function (which, camera) {
+    var inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*';
+    if (camera) inp.setAttribute('capture', 'environment');
+    inp.onchange = function () {
+      var file = inp.files && inp.files[0];
+      if (!file || !S.ocr) return;
+      (which === 'page' ? shrinkPage(file) : processPhoto(file)).then(function (r) {
+        if (!S.ocr) return;
+        S.ocr[which] = r; S.ocr.err = '';
+        keepRender();
+        if (S.ocr.page && S.ocr.prod) readOcr();
+      }).catch(function () { if (S.ocr) { S.ocr.err = 'ما قدرناش نفتح الصورة دي. جربي صورة تانية'; keepRender(); } });
+    };
+    inp.click();
+  };
+  var readOcr = function () {
+    var o = S.ocr;
+    var busy = N.modal('<div class="col center" style="align-items:center;gap:14px"><div class="spin"></div><p class="ttl">جاري قراءة الكلام وترجمته…</p><p class="sub">ما تقفليش الصفحة لحد ما يخلص</p></div>', []);
+    call('t.ocr', { img: o.page }, 90000).then(function (r) {
+      busy();
+      if (r && r.err === 'link') return stopped();
+      if (r && r.ok && !r.lines.length) r = { ok: false, err: 'empty' };
+      if (!r || !r.ok) {
+        var why = r && r.err === 'empty' ? ['ما لقيناش كلام في صورة البيانات', 'صوّري الكلام نفسه من قريب، والصورة واضحة ومش مايلة.']
+          : r && r.err === 'quota' ? ['خدمة القراءة مشغولة دلوقتي', 'جربي تاني بعد شوية، أو اكتبي البيانات بإيدك.']
+          : ['ما قدرناش نقرا الصورة', 'غالباً الإنترنت ضعيف. الصورتين لسه موجودين.'];
+        N.modal('<p class="ttl center">' + why[0] + '</p><p class="sub center">' + why[1] + '</p>', [
+          r && r.err === 'empty' ? { t: 'تغيير صورة البيانات', c: 'p', f: function () { S.ocr.page = null; keepRender(); } } : { t: 'إعادة المحاولة', c: 'p', f: readOcr },
+          { t: 'إلغاء', c: 'w' }
+        ]);
+        return;
+      }
+      var f = S.form;
+      f.desc = r.lines[0];
+      f.details = r.lines.slice(1).join('\n');
+      f.full = o.prod.full; f.thumb = o.prod.thumb; f.photo = o.prod.thumb; f.noPhoto = false; f.dirty = true;
+      S.ocr = null; S.screen = 'form'; render();
+      N.toast('راجعي الوصف والتفاصيل وامسحي الكلام اللي مش محتاجاه');
+    }).catch(function () {
+      busy();
+      N.modal('<p class="ttl center">ما قدرناش نقرا الصورة</p><p class="sub center">غالباً الإنترنت ضعيف. الصورتين لسه موجودين.</p>', [
+        { t: 'إعادة المحاولة', c: 'p', f: readOcr }, { t: 'إلغاء', c: 'w' }]);
+    });
+  };
+
   var refreshForm = function () {
     var st = formState(), $ = function (id) { return document.getElementById(id); };
     if (!$('fsend')) return;
@@ -510,11 +596,14 @@
 
   // ------------- render -------------
   var render = function () {
-    var html = S.screen === 'form' ? screenForm() : S.screen === 'list' ? screenList() : S.screen === 'flash' ? screenFlash() : S.screen === 'bulk' ? screenBulk() : screenHome();
+    var html = S.screen === 'form' ? screenForm() : S.screen === 'list' ? screenList() : S.screen === 'flash' ? screenFlash() : S.screen === 'bulk' ? screenBulk() : S.screen === 'ocr' ? screenOcr() : screenHome();
     view.innerHTML = html;
     var sc = document.getElementById('sc');
     if (sc) N.downArrow(sc);
-    if (S.screen === 'form') refreshForm();
+    if (S.screen === 'form') {
+      refreshForm();
+      ['fdesc', 'fdet'].forEach(function (id) { var t = document.getElementById(id); if (t && t.scrollHeight > t.clientHeight) t.style.height = t.scrollHeight + 2 + 'px'; });
+    }
     // the extra description boxes grow to show all their words (and the whole hint when empty)
     if (S.screen === 'bulk') Array.prototype.forEach.call(view.querySelectorAll('[data-bx]'), function (t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; });
   };
@@ -541,10 +630,10 @@
       var listLeft = S.bulk && S.bulk.text.trim();
       if ((S.form && S.form.dirty) || listLeft) {
         N.modal('<p class="ttl">' + (listLeft ? 'القائمة لسه ما اتضافتش. تخرجي من غير إضافة؟' : 'عندك تغييرات ما اتحفظتش. تخرجي من غير حفظ؟') + '</p>', [
-          { t: listLeft ? 'نعم، أخرج بدون إضافة' : 'نعم، أخرج بدون حفظ', c: 'red', f: function () { S.form = null; S.bulk = null; S.screen = 'home'; render(); } },
+          { t: listLeft ? 'نعم، أخرج بدون إضافة' : 'نعم، أخرج بدون حفظ', c: 'red', f: function () { S.form = null; S.bulk = null; S.ocr = null; S.screen = 'home'; render(); } },
           { t: 'إلغاء الخروج', c: 'w' }
         ]);
-      } else { S.form = null; S.bulk = null; S.screen = 'home'; render(); }
+      } else { S.form = null; S.bulk = null; S.ocr = null; S.screen = 'home'; render(); }
     },
     'new': function () { S.form = newForm(); S.screen = 'form'; render(); },
     bulk: function () { S.bulk = { step: 'paste', text: '', items: [], err: '', req: '', same: null, cat: '', sameSub: null, sub: '', prev: '', bad: null }; S.screen = 'bulk'; render(); },
@@ -610,6 +699,12 @@
     list: function () { S.screen = 'list'; render(); },
     flash: function () { S.screen = 'flash'; render(); },
     edit: function (el) { var p = S.products.filter(function (x) { return x.code === el.getAttribute('data-code'); })[0]; if (!p) return; S.form = newForm(p); S.screen = 'form'; render(); },
+    ocrOpen: function () { S.ocr = { page: null, prod: null, err: '' }; S.screen = 'ocr'; render(); },
+    ocrBack: function () { S.ocr = null; S.screen = 'form'; render(); },
+    ocrPageGal: function () { pickOcr('page', false); },
+    ocrPageCam: function () { pickOcr('page', true); },
+    ocrProdGal: function () { pickOcr('prod', false); },
+    ocrProdCam: function () { pickOcr('prod', true); },
     cam: function () { pickPhoto(true); },
     gal: function () { pickPhoto(false); },
     save: saveProduct,
@@ -745,7 +840,7 @@
     if (t.hasAttribute('data-bsub')) { var sn = +t.getAttribute('data-bsub'); S.bulk.items[sn].sub = t.value; t.style.color = t.value ? '' : 'var(--red)'; t.style.fontWeight = t.value ? '' : '700'; recheckBox(sn); }
     if (t.hasAttribute('data-disc')) { S.flashPick[t.getAttribute('data-disc')] = t.value; S.flashErr = {}; keepRender(); }
   });
-  window.addEventListener('beforeunload', function (e) { if ((S.screen === 'form' && S.form && S.form.dirty) || (S.screen === 'bulk' && S.bulk && S.bulk.text.trim())) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', function (e) { if (((S.screen === 'form' || S.screen === 'ocr') && S.form && S.form.dirty) || (S.screen === 'bulk' && S.bulk && S.bulk.text.trim())) { e.preventDefault(); e.returnValue = ''; } });
 
   // ------------- start: logo screen until her data arrives, at least 1 second -------------
   // a different link pasted into the same tab: start again with it
