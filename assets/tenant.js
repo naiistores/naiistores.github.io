@@ -128,8 +128,10 @@
   var screenOcr = function () {
     var o = S.ocr;
     var part = function (n, title, img, cam, gal) {
+      var busy = o.busy === (n === 1 ? 'page' : 'prod');
       return '<div class="card col" style="gap:12px;border-radius:16px;padding:14px 10px' + (img ? ';border:2px solid var(--p)' : '') + '">' +
         '<p style="margin:0;font-size:18px;font-weight:700;line-height:1.6">' + n + '- ' + title + '</p>' +
+        (busy ? '<div class="row" style="gap:10px"><div class="spin" style="width:26px;height:26px;border-width:3px"></div><span style="font-size:15.5px;font-weight:700;color:var(--pd)">جاري تجهيز الصورة…</span></div>' : '') +
         (img ? '<div class="row" style="gap:12px"><img src="' + esc(img) + '" alt="" style="width:90px;height:90px;object-fit:cover;border-radius:10px;border:1px solid #EFE8F7;flex-shrink:0">' +
           '<span style="font-size:15.5px;font-weight:700;color:var(--pd)">✓ تمام، الصورة اتضافت</span></div>' : '') +
         '<div class="row" style="gap:8px"><button type="button" class="btn w full" data-act="' + gal + '" style="padding:0 6px;white-space:nowrap">' + N.icons.gallery + 'اختيار من الصور</button>' +
@@ -162,20 +164,30 @@
       img.src = url;
     });
   };
+  // the chooser stays in the page until she picks (on iPhone a chooser that is not in the page can be forgotten,
+  // and then the chosen photo never arrives)
+  var ocrInput = null;
   var pickOcr = function (which, camera) {
-    var inp = document.createElement('input');
+    if (ocrInput) ocrInput.remove();
+    var inp = ocrInput = document.createElement('input'), used = false;
     inp.type = 'file'; inp.accept = 'image/*';
     if (camera) inp.setAttribute('capture', 'environment');
-    inp.onchange = function () {
+    inp.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';
+    document.body.appendChild(inp);
+    var got = function () {
       var file = inp.files && inp.files[0];
-      if (!file || !S.ocr) return;
+      if (used || !file || !S.ocr) return;
+      used = true;
+      S.ocr.busy = which; S.ocr.err = ''; keepRender();
       (which === 'page' ? shrinkPage(file) : processPhoto(file)).then(function (r) {
         if (!S.ocr) return;
-        S.ocr[which] = r; S.ocr.err = '';
+        S.ocr[which] = r; S.ocr.busy = '';
         keepRender();
         if (S.ocr.page && S.ocr.prod) readOcr();
-      }).catch(function () { if (S.ocr) { S.ocr.err = 'ما قدرناش نفتح الصورة دي. جربي صورة تانية'; keepRender(); } });
+      }).catch(function () { if (S.ocr) { S.ocr.busy = ''; S.ocr.err = 'ما قدرناش نفتح الصورة دي. جربي صورة تانية'; keepRender(); } });
     };
+    inp.addEventListener('change', got);
+    inp.addEventListener('input', got);
     inp.click();
   };
   var readOcr = function () {
