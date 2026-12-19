@@ -359,7 +359,7 @@
         '<label for="bcatall" style="font-size:16px;font-weight:700;margin-top:6px">الفئة الرئيسية</label>' +
         '<select id="bcatall" class="inp">' + catOptions(b.cat, 'اختيار الفئة الرئيسية') + '</select>' +
         '<span class="hint">' + (b.same === true ? 'الفئة اللي هتختاريها هتتملي في كل المنتجات، وتقدري تغيريها لأي منتج بعدين' : 'افتحي القائمة وشوفي الفئات عشان تتأكدي من إجابتك') + '</span>' +
-        (b.same === true ? '<button type="button" class="btn p big full" data-act="bnext"' + (b.cat ? '' : ' disabled') + '>كمّلي</button>' : '') +
+        (b.same === true ? '<button type="button" class="btn p big full" data-act="bnext"' + (b.cat ? '' : ' disabled') + '>إدخال البيانات</button>' : '') +
         '</div></section>';
     }
     return '<section class="screen">' + bar('راجعي المنتجات (' + b.items.length + ')', 'عدّلي اللي محتاج، واختاري الفئة الفرعية لكل منتج', '', 'leave') +
