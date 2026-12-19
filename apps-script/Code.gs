@@ -164,6 +164,7 @@ var ACTIONS = {
   // tenant
   't.me': function (r) { return withTenant_(r, tenantMe_); },
   't.save': function (r) { return withTenant_(r, tenantSave_, true); },
+  't.bulk': function (r) { return withTenant_(r, tenantBulk_, true); },
   't.avail': function (r) { return withTenant_(r, tenantAvail_, true); },
   't.price': function (r) { return withTenant_(r, tenantPrice_, true); },
   't.show': function (r) { return withTenant_(r, tenantShow_, true); },
@@ -224,6 +225,18 @@ function appendRow_(name, obj) {
   obj._row = row;
   if (ROWS_[name]) ROWS_[name].push(obj);
   return obj;
+}
+
+/** Adds several rows in one write (used by the pasted list). */
+function appendRows_(name, objs) {
+  if (!objs.length) return;
+  var head = HEAD[name];
+  var sh = sheet_(name);
+  var row = sh.getLastRow() + 1;
+  sh.getRange(row, 1, objs.length, head.length).setNumberFormat('@').setValues(objs.map(function (o) {
+    return head.map(function (h) { return o[h] == null ? '' : String(o[h]); });
+  }));
+  objs.forEach(function (o, i) { o._row = row + i; if (ROWS_[name]) ROWS_[name].push(o); });
 }
 
 var SET_ = null;
@@ -451,6 +464,44 @@ function tenantSave_(t, r) {
   row.thumb_id = savePhoto_('THUMBS', code + '.jpg', r.thumb);
   appendRow_('Products', row);
   return { ok: true, code: code };
+}
+
+/**
+ * Adds a pasted list of products in one go, without photos (photos are added later from «تعديل بيانات المنتج»).
+ * r.items: [{desc, price, cat, sub}], at most 60. r.req makes a repeated send safe: nothing is added twice.
+ */
+function tenantBulk_(t, r) {
+  var items = r.items;
+  if (!Array.isArray(items) || !items.length || items.length > 60) return { ok: false, err: 'items' };
+  var cats = categories_();
+  var clean = [];
+  for (var i = 0; i < items.length; i++) {
+    var it = items[i] || {};
+    var bad = checkProduct_({ cat: it.cat, sub: it.sub, desc: toEn_(String(it.desc || '').trim()), details: '' });
+    if (bad) return { ok: false, err: bad, i: i };
+    var price = toEn_(it.price).replace(/[^0-9]/g, '').replace(/^0+/, '');
+    if (price.length > 6) return { ok: false, err: 'price', i: i };
+    var cat = cats.filter(function (c) { return c.n === it.cat; })[0];
+    clean.push({ desc: toEn_(String(it.desc).trim()), price: price, cat: it.cat, sub: cat.subs.length ? it.sub : '' });
+  }
+  var req = String(r.req || '');
+  if (req) {
+    var done = rows_('Products').filter(function (p) { return p.brand_code === t.brand_code && p.req_id.indexOf(req + ':') === 0; });
+    if (done.length) return { ok: true, count: done.length, codes: done.map(function (p) { return p.code; }) };
+  }
+  var n = +t.product_counter || 0, now = nowText_(), day = today_();
+  var rows = clean.map(function (c, i) {
+    n++;
+    return {
+      code: t.brand_code + '-' + (n < 10 ? '0' + n : String(n)), brand_code: t.brand_code, full_id: '', thumb_id: '', desc: c.desc, price: c.price,
+      show_price: 'yes', details: '', cat: c.cat, sub: c.sub, available: 'yes', status: 'normal', date_added: now,
+      price_raised: c.price ? day : '', req_id: req ? req + ':' + i : ''
+    };
+  });
+  t.product_counter = String(n);
+  writeRow_('Tenants', t);
+  appendRows_('Products', rows);
+  return { ok: true, count: rows.length, codes: rows.map(function (p) { return p.code; }) };
 }
 
 function tenantAvail_(t, r) {
