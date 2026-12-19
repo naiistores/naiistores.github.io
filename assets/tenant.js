@@ -44,7 +44,7 @@
   var thumb = function (p, size) {
     return '<div class="phwrap" style="width:' + size + 'px;height:' + size + 'px;flex-shrink:0;border:1px solid #EFE8F7;border-radius:10px">' +
       (p.thumb ? '<img class="ph" loading="lazy" src="' + esc(p.thumb) + '" alt="">'
-        : '<button type="button" data-act="edit" data-code="' + esc(p.code) + '" aria-label="أضيفي صورة للمنتج" style="width:100%;height:100%;border:2px dashed var(--red);border-radius:10px;background:#FFF5F3;color:var(--red);font:inherit;font-size:13px;font-weight:700;line-height:1.35;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px">' + N.icons.camera + 'أضيفي<br>صورة</button>') + '</div>';
+        : '<button type="button" data-act="edit" data-code="' + esc(p.code) + '" aria-label="أضيفي صورة للمنتج" style="width:100%;height:100%;border:2px dashed var(--red);border-radius:10px;background:#FFF5F3;color:var(--red);font:inherit;font-size:13.5px;font-weight:700;line-height:1.35;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px">' + N.icons.camera + 'أضيفي<br>صورة</button>') + '</div>';
   };
 
   // ------------- screens -------------
@@ -331,7 +331,7 @@
       '<button type="button" data-act="bdel" data-i="' + i + '" aria-label="مسح المنتج من القائمة" style="position:absolute;top:-12px;left:-10px;width:30px;height:30px;border-radius:50%;border:2px solid var(--p);background:#fff;color:var(--p);font-size:17px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;padding:0">✕</button>' +
       '<div class="row" style="gap:8px;align-items:stretch">' +
       '<input type="text" class="inp' + (w > 7 ? ' bad' : '') + '" data-bd="' + i + '" value="' + esc(it.desc) + '" placeholder="وصف المنتج" aria-label="وصف المنتج" style="flex:1;min-width:0;min-height:44px;padding:0 10px;font-weight:700">' +
-      '<div class="row inp" style="width:92px;flex-shrink:0;min-height:44px;gap:2px;padding:0 8px"><input type="text" inputmode="numeric" data-bp="' + i + '" value="' + esc(it.price) + '" placeholder="السعر" aria-label="السعر" style="flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:16px;padding:0"><span style="font-size:13px;color:var(--mut2)">ج</span></div></div>' +
+      '<div class="row inp" style="width:92px;flex-shrink:0;min-height:44px;gap:2px;padding:0 8px"><input type="text" inputmode="numeric" data-bp="' + i + '" value="' + esc(it.price) + '" placeholder="السعر" aria-label="السعر" style="flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:16px;padding:0"><span style="font-size:13.5px;color:var(--mut2)">ج</span></div></div>' +
       '<span class="hint" id="bw_' + i + '" style="margin-top:-4px;' + (w > 7 ? 'color:var(--red);font-weight:700' : '') + '">' + w + '/7 كلمات</span>' +
       '<textarea class="inp" data-bx="' + i + '" rows="1" placeholder="وصف إضافي (اختياري)" aria-label="وصف إضافي" style="min-height:40px;padding:8px 10px;font-size:15px;resize:none;overflow:hidden">' + esc(it.details) + '</textarea>' +
       '<select class="inp" data-bcat="' + i + '" aria-label="الفئة الرئيسية" style="min-height:42px">' + catOptions(it.cat, 'اختيار الفئة الرئيسية') + '</select>' +
@@ -358,7 +358,7 @@
         // the main categories show from the start, so she can look at them before answering
         '<label for="bcatall" style="font-size:16px;font-weight:700;margin-top:6px">الفئة الرئيسية</label>' +
         '<select id="bcatall" class="inp">' + catOptions(b.cat, 'اختيار الفئة الرئيسية') + '</select>' +
-        '<span class="hint">' + (b.same === true ? 'الفئة اللي هتختاريها هتتملي في كل المنتجات، وتقدري تغيريها لأي منتج بعدين' : 'افتحي القائمة وشوفي الفئات عشان تتأكدي من إجابتك') + '</span>' +
+        '<span class="hint" style="font-size:15.5px;line-height:1.7">' + (b.same === true ? 'الفئة اللي هتختاريها هتتملي في كل المنتجات، وتقدري تغيريها لأي منتج بعدين' : 'افتحي القائمة وشوفي الفئات عشان تتأكدي من إجابتك') + '</span>' +
         (b.same === true ? '<button type="button" class="btn p big full" data-act="bnext"' + (b.cat ? '' : ' disabled') + '>إدخال البيانات</button>' : '') +
         '</div></section>';
     }
@@ -371,7 +371,7 @@
         '<button type="button" class="btn w big full" data-act="bsamesub" data-v="0">لا</button></div>' +
         '<label for="bsuball" style="font-size:16px;font-weight:700;margin-top:6px">الفئة الفرعية</label>' +
         '<select id="bsuball" class="inp"><option value="">اختيار الفئة الفرعية</option>' + subs.map(function (x) { return '<option' + (x === b.sub ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' +
-        '<span class="hint">' + (b.sameSub === true ? 'الفئة اللي هتختاريها هتتملي في كل المنتجات، وتقدري تغيريها لأي منتج بعدين' : 'افتحي القائمة وشوفي الفئات عشان تتأكدي من إجابتك') + '</span>' +
+        '<span class="hint" style="font-size:15.5px;line-height:1.7">' + (b.sameSub === true ? 'الفئة اللي هتختاريها هتتملي في كل المنتجات، وتقدري تغيريها لأي منتج بعدين' : 'افتحي القائمة وشوفي الفئات عشان تتأكدي من إجابتك') + '</span>' +
         (b.sameSub === true ? '<button type="button" class="btn p big full" data-act="bnextsub"' + (b.sub ? '' : ' disabled') + '>إدخال البيانات</button>' : '') +
         '</div></section>';
     }
