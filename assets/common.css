@@ -111,3 +111,5 @@ select.inp option{color:#2B2433;font-weight:400}
 .tapme{animation:tapme 1.4s ease-in-out infinite}
 @keyframes tapme{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce){.tapme{animation:none}}
+/* «يبدأ من» before a price that changes with the size or the order */
+.from{color:var(--red)}
