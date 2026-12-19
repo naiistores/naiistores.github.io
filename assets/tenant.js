@@ -116,7 +116,7 @@
       (f.inF ? '<span class="err" style="font-size:13.5px">لا يمكن تغيير السعر لأن المنتج في ناي فلاش النهارده. إذا ضروري تغيير السعر إلغي المنتج من ناي فلاش أولاً</span>'
         : '<span class="hint">' + (f.savedPrice && !f.publish ? 'السعر في الكتالوج دلوقتي: ' + (f.from ? 'يبدأ من ' : '') + esc(f.savedPrice) + ' جنيه' : 'اكتبي السعر بالأرقام') + '</span>') +
       (st.canFrom ? '<label class="row" style="gap:10px;align-items:flex-start;margin-top:4px;font-size:15.5px;line-height:1.6"><input type="checkbox" id="ffrom"' + (f.from ? ' checked' : '') + (f.inF ? ' disabled' : '') + ' style="width:24px;height:24px;flex-shrink:0;margin-top:2px;accent-color:var(--p)">' +
-        '<span><b>السعر بيختلف حسب المقاس أو الطلب</b><br><span class="hint" style="font-size:14.5px;line-height:1.7">العميلة هتشوف «يبدأ من <span id="fromp">' + (f.price ? esc(f.price) : '…') + '</span> جنيه»، وتحته رقم واتساب ناي للتواصل. في خانة التفاصيل الإضافية اللي فوق لازم تكتبي إمتى السعر ممكن يتغير، أو اكتبي «السعر حسب التصميم».</span>' +
+        '<span><b>اختاري البوكس إذا السعر بيختلف حسب المقاس أو الطلب</b><br><span class="hint" style="font-size:14.5px;line-height:1.7">العميلة هتشوف «يبدأ من <span id="fromp">' + (f.price ? esc(f.price) : '…') + '</span> جنيه»، وتحته رقم واتساب ناي للتواصل. في خانة التفاصيل الإضافية اللي فوق لازم تكتبي إمتى السعر ممكن يتغير، أو اكتبي «السعر حسب التصميم».</span>' +
         '<br><span style="font-size:14.5px;font-weight:700;color:var(--red2)">ملاحظة: هذا المنتج لن يكون في ناي فلاش.</span></span></label>' : '') +
       '</div>' +
       '</div><div class="bottom" style="background:var(--bg);border-top:none"><span class="err center" id="fmiss"></span>' +
@@ -214,7 +214,8 @@
         if (edit) { S.screen = 'list'; render(); N.toast('تم حفظ التعديلات'); return; }
         N.modal('<div class="col" style="align-items:center;gap:10px;text-align:center"><div style="width:54px;height:54px;border-radius:50%;background:var(--pl);display:flex;align-items:center;justify-content:center">' + N.icons.check + '</div>' +
           '<p class="ttl">تم نشر المنتج في الكتالوج</p><p class="sub">كود المنتج</p><span class="pill" style="font-size:20px;padding:2px 14px">' + esc(r.code) + '</span></div>', [
-          fromList ? { t: 'منتجاتي', c: 'p', f: function () { S.screen = 'list'; render(); } } : { t: 'إضافة منتج آخر', c: 'p', f: function () { S.form = newForm(); S.screen = 'form'; render(); } },
+          // from a pasted list: back to the products still waiting for a photo (or My products when none is left)
+          fromList ? { t: S.products.some(function (x) { return !x.thumb; }) ? 'استكمال باقي المنتجات' : 'منتجاتي', c: 'p', f: function () { S.screen = 'list'; render(); } } : { t: 'إضافة منتج آخر', c: 'p', f: function () { S.form = newForm(); S.screen = 'form'; render(); } },
           { t: N.icons.home + 'الرئيسية', c: 'w', f: function () { S.screen = 'home'; render(); } }
         ]);
       });
@@ -248,7 +249,7 @@
         (p.thumb ? '<button type="button" class="switch" role="switch" aria-checked="' + p.avail + '" aria-label="ظاهر في الكتالوج" data-act="avail" data-code="' + esc(p.code) + '"><span></span></button>'
           : '<span class="row" style="gap:4px;flex-shrink:0"><button type="button" class="switch" role="switch" aria-checked="false" aria-disabled="true" aria-label="ظاهر في الكتالوج (محتاج صورة الأول)" data-act="needphoto" data-code="' + esc(p.code) + '" style="opacity:.45;filter:grayscale(1)"><span></span></button>' + LOCK + '</span>') +
         '<div class="col" style="gap:0;line-height:1.4"><span style="font-size:15px;color:' + (p.avail ? 'var(--pd)' : 'var(--red2)') + '">' + (p.avail ? 'المنتج متوفر وظاهر في الكتالوج' : 'غير متوفر حالياً') + '</span>' +
-        '<span class="hint"' + (!p.thumb && S.needPhoto === p.code ? ' style="color:var(--red);font-weight:700"' : '') + '>' + (p.avail ? 'اضغطي لإخفائه' : !p.thumb && S.needPhoto === p.code ? 'أضيفي صورة الأول عشان تقدري تخلي المنتج متوفر' : 'المنتج مخفي عن العميلات') + '</span></div></div>' +
+        '<span class="hint"' + (!p.thumb && S.needPhoto === p.code ? ' style="color:var(--red);font-weight:700"' : '') + '>' + (p.avail ? 'اضغطي لإخفائه لو مش متوفر مثلاً' : !p.thumb && S.needPhoto === p.code ? 'أضيفي صورة الأول عشان تقدري تخلي المنتج متوفر' : 'المنتج مخفي عن العميلات') + '</span></div></div>' +
         (inF ? '<span class="fpill" style="align-self:flex-start;padding:2px 10px">' + N.icons.bolt + 'في ناي فلاش النهارده: ' + S.offer.price + ' جنيه</span>' : '') +
         '<div class="col" style="gap:4px"><div class="row"><label for="pr_' + esc(p.code) + '" style="font-size:15px;font-weight:700;flex-shrink:0">السعر</label>' +
         '<div class="row inp" style="flex:1;min-width:0;gap:4px;padding:0 10px;min-height:44px' + (inF ? ';background:#F1EEF5' : '') + '"><input id="pr_' + esc(p.code) + '" data-price="' + esc(p.code) + '" type="text" inputmode="numeric" placeholder="مثال: 120" value="' + esc(drafts) + '"' + (inF ? ' disabled' : '') + ' style="flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:16px;padding:0"><span style="font-size:14px;color:var(--mut2)">جنيه</span></div>' +
