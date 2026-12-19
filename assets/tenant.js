@@ -373,6 +373,8 @@
         '<select id="bsuball" class="inp"><option value="">اختيار الفئة الفرعية</option>' + subs.map(function (x) { return '<option' + (x === b.sub ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' +
         '<span class="hint" style="font-size:15.5px;line-height:1.7">' + (b.sameSub === true ? 'الفئة اللي هتختاريها هتتملي في كل المنتجات، وتقدري تغيريها لأي منتج بعدين' : 'افتحي القائمة وشوفي الفئات عشان تتأكدي من إجابتك') + '</span>' +
         (b.sameSub === true ? '<button type="button" class="btn p big full" data-act="bnextsub"' + (b.sub ? '' : ' disabled') + '>إدخال البيانات</button>' : '') +
+        // the sub categories showed her the main category was the wrong one: back to change it
+        '<button type="button" class="btn w full" data-act="baskback" style="margin-top:8px">› الرجوع للشاشة السابقة</button>' +
         '</div></section>';
     }
     return '<section class="screen">' + bar('راجعي المنتجات (' + b.items.length + ')', 'عدّلي اللي محتاج، واختاري الفئة الفرعية لكل منتج', '', 'leave') +
@@ -520,6 +522,7 @@
       if (el.getAttribute('data-v') === '1') { b.sameSub = true; keepRender(); return; }
       b.sameSub = false; b.step = 'rows'; render();
     },
+    baskback: function () { var b = S.bulk; b.step = 'ask'; b.sameSub = null; b.sub = ''; render(); },
     bnextsub: function () {
       var b = S.bulk;
       b.items.forEach(function (it) { it.sub = b.sub; });
