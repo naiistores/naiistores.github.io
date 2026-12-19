@@ -105,3 +105,5 @@ textarea.inp{padding:8px 14px;line-height:1.7;resize:none}
 body.rose{background:#F6E8E9}
 body.dark{background:#111}
 @media (min-width:481px){body.rose,body.dark{background:#ECE6F2}}
+/* a red «not chosen yet» select keeps its list in the normal colour */
+select.inp option{color:#2B2433;font-weight:400}

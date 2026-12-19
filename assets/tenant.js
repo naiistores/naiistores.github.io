@@ -335,7 +335,7 @@
       '<span class="hint" id="bw_' + i + '" style="margin-top:-4px;' + (w > 7 ? 'color:var(--red);font-weight:700' : '') + '">' + w + '/7 كلمات</span>' +
       '<textarea class="inp" data-bx="' + i + '" rows="1" placeholder="وصف إضافي (عدد أو وزن أو مقاس أو حسب الطلب)" aria-label="وصف إضافي" style="min-height:40px;padding:8px 10px;font-size:15px;resize:none;overflow:hidden">' + esc(it.details) + '</textarea>' +
       '<select class="inp" data-bcat="' + i + '" aria-label="الفئة الرئيسية" style="min-height:42px">' + catOptions(it.cat, 'اختيار الفئة الرئيسية') + '</select>' +
-      (cat && !subs.length ? '' : '<select class="inp" data-bsub="' + i + '" aria-label="الفئة الفرعية" style="min-height:42px"' + (cat ? '' : ' disabled') + '><option value="">اختيار الفئة الفرعية</option>' +
+      (cat && !subs.length ? '' : '<select class="inp" data-bsub="' + i + '" aria-label="الفئة الفرعية" style="min-height:42px' + (it.sub ? '' : ';color:var(--red);font-weight:700') + '"' + (cat ? '' : ' disabled') + '><option value="">اختيار الفئة الفرعية</option>' +
         subs.map(function (x) { return '<option' + (x === it.sub ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>') +
       (bad ? '<span class="err" id="bbad">' + esc(S.bulk.bad.msg) + '</span>' : '') + '</div>';
   };
@@ -378,7 +378,7 @@
         (b.sameSub === true ? '<button type="button" class="btn p big full" data-act="bnextsub"' + (b.sub ? '' : ' disabled') + '>إدخال البيانات</button>' : '') +
         '</div></section>';
     }
-    return '<section class="screen">' + bar('إكملي البيانات (' + b.items.length + ')', '<span style="font-size:15.5px;line-height:1.6">عدّلي اللي محتاج، واختاري الفئة الفرعية لكل منتج</span>', '', 'leave') +
+    return '<section class="screen">' + bar('إكملي البيانات (' + b.items.length + ')', '<span style="font-size:15.5px;line-height:1.6">اختاري الفئة الفرعية وأكملي البيانات</span>', '', 'leave') +
       '<div class="scroll" id="sc" style="padding:18px 20px 24px;gap:18px">' + b.items.map(bulkBox).join('') +
       '<button type="button" class="btn p big full" data-act="bsend">إدخال المنتجات (' + b.items.length + ')</button>' +
       '<button type="button" class="btn w sm" data-act="bback" style="align-self:center">› رجوع لتعديل النص</button></div></section>';
@@ -680,7 +680,8 @@
     if (t.id === 'bcatall') { S.bulk.cat = t.value; keepRender(); }
     if (t.id === 'bsuball') { S.bulk.sub = t.value; keepRender(); }
     if (t.hasAttribute('data-bcat')) { var ci = S.bulk.items[+t.getAttribute('data-bcat')]; ci.cat = t.value; ci.sub = ''; keepRender(); }
-    if (t.hasAttribute('data-bsub')) { S.bulk.items[+t.getAttribute('data-bsub')].sub = t.value; }
+    // «اختيار الفئة الفرعية» shows in red until she picks one
+    if (t.hasAttribute('data-bsub')) { S.bulk.items[+t.getAttribute('data-bsub')].sub = t.value; t.style.color = t.value ? '' : 'var(--red)'; t.style.fontWeight = t.value ? '' : '700'; }
     if (t.hasAttribute('data-disc')) { S.flashPick[t.getAttribute('data-disc')] = t.value; S.flashErr = {}; keepRender(); }
   });
   window.addEventListener('beforeunload', function (e) { if ((S.screen === 'form' && S.form && S.form.dirty) || (S.screen === 'bulk' && S.bulk && S.bulk.text.trim())) { e.preventDefault(); e.returnValue = ''; } });
