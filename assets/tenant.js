@@ -534,8 +534,8 @@
     bback: function () { S.bulk.step = 'paste'; S.bulk.bad = null; render(); },
     bdel: function (el) {
       var b = S.bulk, i = +el.getAttribute('data-i'), it = b.items[i];
-      N.modal('<p class="ttl">تمسحي «' + esc(it.desc) + '» من القائمة؟</p>', [
-        { t: 'نعم، امسحيه', c: 'red', f: function () {
+      N.modal('<p class="ttl">طلبتي مسح «' + esc(it.desc) + '» من القائمة</p>', [
+        { t: 'نعم، تأكيد الإلغاء', c: 'red', f: function () {
           b.items.splice(i, 1); b.bad = null;
           if (!b.items.length) { b.step = 'paste'; b.err = 'مسحتي كل المنتجات. الصقي القائمة تاني.'; }
           keepRender();
