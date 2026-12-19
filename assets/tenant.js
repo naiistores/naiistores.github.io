@@ -83,6 +83,8 @@
     else if (cat.subs.length && cat.subs.indexOf(f.sub) < 0) missing.push('القسم الفرعي');
     if (!f.desc.trim()) missing.push('وصف المنتج');
     if (!f.price || +f.price <= 0) missing.push('السعر');
+    // «يبدأ من»: the details must say the sizes' prices, or «السعر حسب التصميم»
+    if (cat && cat.from && f.from && !f.details.trim()) missing.push('التفاصيل الإضافية (أسعار المقاسات أو السعر حسب التصميم)');
     var msg = '';
     if (missing.length) msg = 'لسه ناقص: ' + missing.join('، ');
     else if (w > 7) msg = 'الوصف أطول من 7 كلمات. اختصريه الأول';
@@ -90,7 +92,7 @@
     return { cat: cat, w: w, dl: dl, ok: !msg, msg: msg, canFrom: !!(cat && cat.from) };
   };
   var screenForm = function () {
-    var f = S.form, st = formState();
+    var f = S.form, st = formState(), needDet = st.canFrom && f.from;
     var catOpts = '<option value="">اختاري القسم</option>' + S.cats.map(function (c) { return '<option' + (c.n === f.cat ? ' selected' : '') + '>' + esc(c.n) + '</option>'; }).join('');
     var subs = st.cat ? st.cat.subs : [];
     var subOpts = '<option value="">اختاري القسم الفرعي</option>' + subs.map(function (s) { return '<option' + (s === f.sub ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('');
@@ -112,9 +114,10 @@
       (f.inF ? '<span class="err" style="font-size:13.5px">لا يمكن تغيير السعر لأن المنتج في ناي فلاش النهارده. إذا ضروري تغيير السعر إلغي المنتج من ناي فلاش أولاً</span>'
         : '<span class="hint">' + (f.savedPrice && !f.publish ? 'السعر في الكتالوج دلوقتي: ' + (f.from ? 'يبدأ من ' : '') + esc(f.savedPrice) + ' جنيه' : 'اكتبي السعر بالأرقام') + '</span>') +
       (st.canFrom ? '<label class="row" style="gap:10px;align-items:flex-start;margin-top:4px;font-size:15.5px;line-height:1.6"><input type="checkbox" id="ffrom"' + (f.from ? ' checked' : '') + (f.inF ? ' disabled' : '') + ' style="width:24px;height:24px;flex-shrink:0;margin-top:2px;accent-color:var(--p)">' +
-        '<span><b>السعر بيختلف حسب المقاس أو الطلب</b><br><span class="hint">العميلة هتشوف «يبدأ من ' + (f.price ? esc(f.price) : '…') + ' جنيه». اكتبي أسعار المقاسات في التفاصيل الإضافية. المنتج ده ما يدخلش ناي فلاش.</span></span></label>' : '') +
+        '<span><b>السعر بيختلف حسب المقاس أو الطلب</b><br><span class="hint" style="font-size:14.5px;line-height:1.7">العميلة هتشوف «يبدأ من <span id="fromp">' + (f.price ? esc(f.price) : '…') + '</span> جنيه»، وتحته رقم واتساب ناي للتفصيل. في خانة التفاصيل الإضافية اكتبي أسعار المقاسات المختلفة، أو اكتبي «السعر حسب التصميم».</span>' +
+        '<br><span style="font-size:14.5px;font-weight:700;color:var(--red2)">هذا المنتج لن يكون في ناي فلاش</span></span></label>' : '') +
       '</div>' +
-      '<div class="field"><label for="fdet" style="font-size:17px">تفاصيل إضافية <span style="font-size:14px;font-weight:600;color:var(--mut2)">(اختياري)</span></label>' +
+      '<div class="field"><label for="fdet" style="font-size:17px">تفاصيل إضافية <span id="fdetreq" style="font-size:14px;font-weight:' + (needDet ? '700;color:var(--red)">(إجباري)' : '600;color:var(--mut2)">(اختياري)') + '</span></label>' +
       '<textarea id="fdet" class="inp" rows="3" placeholder="المكونات، المقاسات، طريقة الحفظ، مدة التجهيز...">' + esc(f.details) + '</textarea><div class="between"><span class="hint" id="tline">تظهر للعميلة في صفحة المنتج</span><span class="hint" id="tcount" dir="ltr"></span></div></div>' +
       '</div><div class="bottom" style="background:var(--bg);border-top:none"><span class="err center" id="fmiss"></span>' +
       '<button type="button" class="btn p big full" id="fsend" data-act="save">' + (f.publish ? 'إرسال ونشر المنتج' : 'حفظ التعديلات') + '</button></div></section>';
@@ -367,7 +370,7 @@
       return '<section class="screen">' + bar('إضافة قائمة منتجات', 'لقينا ' + b.items.length + ' منتج', '', 'leave') +
         '<div class="scroll" id="sc" style="padding:24px 20px 20px;gap:16px">' +
         '<p class="ttl" style="font-size:21px;line-height:1.6;text-align:center;margin:8px 0 0">' + q + '</p>' +
-        '<p style="margin:0;font-size:17px;line-height:1.7;text-align:center;color:#4A4152">افتحي القائمة وشوفي الفئات عشان تتأكدي من إجابتك</p>' +
+        '<p style="margin:0;font-size:17px;font-weight:700;line-height:1.7;text-align:center;color:var(--red)">افتحي القائمة وشوفي الفئات عشان تتأكدي من إجابتك</p>' +
         '<div class="row" style="gap:12px"><button type="button" class="btn w big full" data-act="' + yesAct + '" data-v="1">نعم</button>' +
         '<button type="button" class="btn w big full" data-act="' + yesAct + '" data-v="0">لا</button></div>' +
         '<label for="' + id + '" style="font-size:16px;font-weight:700;margin-top:6px">' + label + '</label>' +
@@ -692,6 +695,7 @@
       var fv = N.toEn(t.value).replace(/[^0-9]/g, '').slice(0, 6);
       if (fv !== t.value) t.value = fv;
       S.form.price = fv; S.form.dirty = true; refreshForm();
+      var fp = document.getElementById('fromp'); if (fp) fp.textContent = fv || '…';
     }
     if (t.id === 'btext') { S.bulk.text = t.value; document.getElementById('bparse').disabled = !t.value.trim(); }
     if (t.hasAttribute('data-bd') || t.hasAttribute('data-bp') || t.hasAttribute('data-bx')) {
@@ -720,7 +724,7 @@
   app.addEventListener('change', function (e) {
     var t = e.target;
     if (t.id === 'fcat') { S.form.cat = t.value; S.form.sub = ''; S.form.dirty = true; var fc = catOf(t.value); if (!fc || !fc.from) S.form.from = false; keepRender(); }
-    if (t.id === 'ffrom') { S.form.from = t.checked; S.form.dirty = true; }
+    if (t.id === 'ffrom') { S.form.from = t.checked; S.form.dirty = true; keepRender(); }
     if (t.id === 'fsub') { S.form.sub = t.value; S.form.dirty = true; refreshForm(); }
     if (t.id === 'bcatall') { S.bulk.cat = t.value; if (S.bulk.same === true && t.value) bMain(); else keepRender(); }
     if (t.id === 'bsuball') { S.bulk.sub = t.value; if (S.bulk.sameSub === true && t.value) bSub(); else keepRender(); }

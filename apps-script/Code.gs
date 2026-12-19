@@ -447,6 +447,7 @@ function tenantSave_(t, r) {
   var price = toEn_(r.price).replace(/[^0-9]/g, '').replace(/^0+/, '');
   if (!price || price.length > 6) return { ok: false, err: 'price' };
   var from = r.from && catObj.from ? 'yes' : 'no';
+  if (from === 'yes' && !details) return { ok: false, err: 'details' };
   if (r.code) {
     var p = findProduct_(t, r.code);
     if (!p) return { ok: false, err: 'gone' };
