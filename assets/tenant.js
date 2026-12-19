@@ -416,7 +416,12 @@
         g.innerHTML = '<div style="width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' +
           '<p style="margin:0;font-size:26px;font-weight:700">اتضاف ' + added + ' منتج</p>' +
           '<p style="margin:0;font-size:19px;font-weight:600;line-height:1.8">ادخلي صور المنتجات بالضغط على زر «منتجاتي»</p>' +
-          '<p style="margin:12px 0 0;font-size:15px;opacity:.85">المسي الشاشة للرجوع للرئيسية</p>';
+          '<p style="margin:18px 0 0;font-size:20px;font-weight:700">المسي الشاشة للرجوع للرئيسية</p>' +
+          // a finger touching, gently tapping
+          '<svg class="tapme" width="64" height="74" viewBox="0 -4 24 28" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<path d="M10 9.5V4a2 2 0 0 0-4 0v10"/><path d="M10 9.5V9a2 2 0 0 1 4 0v1"/><path d="M14 10a2 2 0 0 1 4 0v1"/>' +
+          '<path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>' +
+          '<path d="M5 .2a4.2 4.2 0 0 1 6 0" opacity=".75"/><path d="M3 -2.2a7 7 0 0 1 10 0" opacity=".45"/></svg>';
         g.addEventListener('click', function () { g.remove(); });
         document.body.appendChild(g);
       });
