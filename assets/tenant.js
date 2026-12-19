@@ -355,10 +355,11 @@
         '<p class="ttl" style="font-size:21px;line-height:1.6;text-align:center;margin:8px 0">هل كل المنتجات في فئة رئيسية واحدة؟</p>' +
         '<div class="row" style="gap:12px"><button type="button" class="btn ' + (b.same === true ? 'p' : 'w') + ' big full" data-act="bsame" data-v="1">نعم</button>' +
         '<button type="button" class="btn w big full" data-act="bsame" data-v="0">لا</button></div>' +
-        (b.same === true ? '<label for="bcatall" style="font-size:16px;font-weight:700;margin-top:6px">اختاري الفئة الرئيسية</label>' +
-          '<select id="bcatall" class="inp">' + catOptions(b.cat, 'اختيار الفئة الرئيسية') + '</select>' +
-          '<span class="hint">تقدري تغيريها لأي منتج بعدين</span>' +
-          '<button type="button" class="btn p big full" data-act="bnext"' + (b.cat ? '' : ' disabled') + '>كمّلي</button>' : '') +
+        // the main categories show from the start, so she can look at them before answering
+        '<label for="bcatall" style="font-size:16px;font-weight:700;margin-top:6px">الفئة الرئيسية</label>' +
+        '<select id="bcatall" class="inp">' + catOptions(b.cat, 'اختيار الفئة الرئيسية') + '</select>' +
+        '<span class="hint">' + (b.same === true ? 'الفئة اللي هتختاريها هتتملي في كل المنتجات، وتقدري تغيريها لأي منتج بعدين' : 'افتحي القائمة وشوفي الفئات عشان تتأكدي من إجابتك') + '</span>' +
+        (b.same === true ? '<button type="button" class="btn p big full" data-act="bnext"' + (b.cat ? '' : ' disabled') + '>كمّلي</button>' : '') +
         '</div></section>';
     }
     return '<section class="screen">' + bar('راجعي المنتجات (' + b.items.length + ')', 'عدّلي اللي محتاج، واختاري الفئة الفرعية لكل منتج', '', 'leave') +
