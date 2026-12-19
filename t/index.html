@@ -41,10 +41,10 @@ window.addEventListener('error', function (e) {
 setTimeout(function () {
   if (window.NAII_STARTED) return;
   var v = document.getElementById('view');
-  if (v) v.innerHTML = '<section class="screen"><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-family:Cairo,system-ui,sans-serif"><p style="margin:0;font-size:20px;font-weight:700">الصفحة اتأخرت في الفتح</p><p style="margin:0;font-size:16px;color:#55524B">غالباً الإنترنت ضعيف. اضغطي «حاولي مرة أخرى».</p><button type="button" onclick="location.replace(location.pathname + \'?r=\' + Date.now() + location.hash)" style="font-family:inherit;font-size:18px;font-weight:700;min-height:52px;padding:0 24px;border:none;border-radius:14px;background:#7B4FB0;color:#fff">حاولي مرة أخرى</button>' + (window.NAII_ERR.length ? '<p dir="ltr" style="margin:0;font-size:11px;color:#8A857A;word-break:break-all">' + window.NAII_ERR.join(' | ').replace(/[<>&]/g, '') + '</p>' : '') + '</div></section>';
+  if (v) v.innerHTML = '<section class="screen"><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-family:Cairo,system-ui,sans-serif"><p style="margin:0;font-size:20px;font-weight:700">الصفحة اتأخرت في الفتح</p><p style="margin:0;font-size:16px;color:#55524B">غالباً الإنترنت ضعيف. اضغطي «حاولي مرة أخرى».</p><button type="button" onclick="location.replace(location.pathname + \'?r=\' + Date.now() + location.hash)" style="font-family:inherit;font-size:18px;font-weight:700;min-height:52px;padding:0 24px;border:none;border-radius:14px;background:#7B4FB0;color:#fff">حاولي مرة أخرى</button>' + (window.NAII_ERR.length ? '<p dir="ltr" style="margin:0;font-size:13.5px;color:#8A857A;word-break:break-all">' + window.NAII_ERR.join(' | ').replace(/[<>&]/g, '') + '</p>' : '') + '</div></section>';
 }, 6000);
 </script>
-<link rel="stylesheet" href="../assets/common.css?v=20261218a">
+<link rel="stylesheet" href="../assets/common.css?v=20261219a">
 <style>
 .splash{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 40%,#fff 0%,#F3ECFB 70%,#E9DDF7 100%)}
 .splash img{width:168px;height:168px;border-radius:50%;box-shadow:0 10px 30px rgba(123,79,176,.28);animation:nIn .6s ease-out both}
@@ -59,7 +59,7 @@ setTimeout(function () {
 </head>
 <body>
 <div class="app" id="app"><div id="view"><div class="splash" aria-label="ناي ستورز"><img src="../assets/img/logo.webp" alt="شعار ناي ستورز"><b>ناي ستورز</b><div class="ln"><i></i></div></div></div></div>
-<script src="../assets/common.js?v=20261218a"></script>
-<script src="../assets/tenant.js?v=20261218a"></script>
+<script src="../assets/common.js?v=20261219a"></script>
+<script src="../assets/tenant.js?v=20261219a"></script>
 </body>
 </html>

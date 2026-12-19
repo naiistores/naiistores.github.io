@@ -10,10 +10,12 @@ var ROOT_FOLDER_ID = '1eJmG9LCLJHCfdppsP2eo4TqMAyzXVo0d'; // «Naii catalogue»
 var APP_URL = 'https://naiistores.github.io/';
 var TZ = 'Africa/Cairo';
 var DISCOUNTS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70];
+// main categories where a price may be «يبدأ من» (sizes at different prices, or made to order)
+var FROM_CATS = ['ملابس', 'شنط وأحذية وإكسسوارات', 'مفروشات وديكور'];
 
 var HEAD = {
   Tenants: ['brand_code', 'brand_name', 'tenant_name', 'whatsapp', 'link_code', 'status', 'product_counter', 'date_added', 'date_deleted'],
-  Products: ['code', 'brand_code', 'full_id', 'thumb_id', 'desc', 'price', 'show_price', 'details', 'cat', 'sub', 'available', 'status', 'date_added', 'price_raised', 'req_id'],
+  Products: ['code', 'brand_code', 'full_id', 'thumb_id', 'desc', 'price', 'show_price', 'details', 'cat', 'sub', 'available', 'status', 'date_added', 'price_raised', 'req_id', 'price_from'],
   Categories: ['category', 'subcategories'],
   Settings: ['key', 'value', 'شرح'],
   Flash: ['date', 'brand_code', 'code', 'discount', 'new_price', 'old_price', 'cancelled', 'time']
@@ -164,6 +166,7 @@ var ACTIONS = {
   // tenant
   't.me': function (r) { return withTenant_(r, tenantMe_); },
   't.save': function (r) { return withTenant_(r, tenantSave_, true); },
+  't.bulk': function (r) { return withTenant_(r, tenantBulk_, true); },
   't.avail': function (r) { return withTenant_(r, tenantAvail_, true); },
   't.price': function (r) { return withTenant_(r, tenantPrice_, true); },
   't.show': function (r) { return withTenant_(r, tenantShow_, true); },
@@ -226,6 +229,24 @@ function appendRow_(name, obj) {
   return obj;
 }
 
+/** Writes a column name in the first row of a tab when it is still empty (a column added after setup). */
+function headOnce_(name) {
+  var head = HEAD[name], sh = sheet_(name), c = sh.getRange(1, head.length);
+  if (!c.getValue()) c.setValue(head[head.length - 1]);
+}
+
+/** Adds several rows in one write (used by the pasted list). */
+function appendRows_(name, objs) {
+  if (!objs.length) return;
+  var head = HEAD[name];
+  var sh = sheet_(name);
+  var row = sh.getLastRow() + 1;
+  sh.getRange(row, 1, objs.length, head.length).setNumberFormat('@').setValues(objs.map(function (o) {
+    return head.map(function (h) { return o[h] == null ? '' : String(o[h]); });
+  }));
+  objs.forEach(function (o, i) { o._row = row + i; if (ROWS_[name]) ROWS_[name].push(o); });
+}
+
 var SET_ = null;
 function settings_() {
   if (SET_) return SET_;
@@ -281,7 +302,7 @@ function withLock_(fn) {
 
 function categories_() {
   return rows_('Categories').filter(function (c) { return c.category.trim(); }).map(function (c) {
-    return { n: c.category.trim(), subs: c.subcategories ? c.subcategories.split('|').map(function (s) { return s.trim(); }).filter(String) : [] };
+    return { n: c.category.trim(), subs: c.subcategories ? c.subcategories.split('|').map(function (s) { return s.trim(); }).filter(String) : [], from: FROM_CATS.indexOf(c.category.trim()) >= 0 };
   });
 }
 
@@ -322,7 +343,7 @@ function buildCatalog_() {
   var tenants = rows_('Tenants').filter(function (t) { return t.status === 'active'; });
   var brandName = {};
   tenants.forEach(function (t) { brandName[t.brand_code] = t.brand_name; });
-  var products = rows_('Products').filter(function (p) { return p.status === 'normal' && p.available === 'yes' && brandName[p.brand_code]; });
+  var products = rows_('Products').filter(function (p) { return p.status === 'normal' && p.available === 'yes' && p.thumb_id && brandName[p.brand_code]; });
   // brands that have products, in sheet order, rotated one place every day
   var brands = tenants.map(function (t) { return t.brand_code; }).filter(function (b) {
     return products.some(function (p) { return p.brand_code === b; });
@@ -332,15 +353,15 @@ function buildCatalog_() {
   res.brands = brands;
   res.names = {};
   brands.forEach(function (b) { res.names[b] = brandName[b]; });
-  // [code, brand, desc, price, details, cat, sub, thumbId, fullId, added]
+  // [code, brand, desc, price, details, cat, sub, thumbId, fullId, added, from (1 = «يبدأ من»)]
   res.p = products.map(function (p) {
-    return [p.code, p.brand_code, p.desc, p.show_price === 'yes' ? p.price : '', p.details, p.cat, p.sub, p.thumb_id, p.full_id, p.date_added];
+    return [p.code, p.brand_code, p.desc, p.show_price === 'yes' ? p.price : '', p.details, p.cat, p.sub, p.thumb_id, p.full_id, p.date_added, p.price_from === 'yes' ? 1 : 0];
   });
   res.flash = {};
   res.flashOpen = s.flash_closed !== 'yes';
   if (res.flashOpen) {
     var shown = {};
-    products.forEach(function (p) { if (p.show_price === 'yes' && p.price) shown[p.code] = true; });
+    products.forEach(function (p) { if (p.show_price === 'yes' && p.price && p.price_from !== 'yes') shown[p.code] = true; });
     todayOffers_().forEach(function (f) { if (shown[f.code]) res.flash[f.code] = [f.new_price, f.discount]; });
   }
   return res;
@@ -373,7 +394,7 @@ function tenantProducts_(t) {
     return {
       code: p.code, desc: p.desc, details: p.details, cat: p.cat, sub: p.sub, price: p.price,
       show: p.show_price === 'yes', avail: p.available === 'yes', thumb: photoUrl_(p.thumb_id, 400), full: photoUrl_(p.full_id, 1080),
-      raisedToday: p.price_raised === raisedToday, n: +(p.code.split('-').pop()) || 0
+      raisedToday: p.price_raised === raisedToday, from: p.price_from === 'yes', n: +(p.code.split('-').pop()) || 0
     };
   });
 }
@@ -418,20 +439,34 @@ function checkProduct_(r) {
 function tenantSave_(t, r) {
   var bad = checkProduct_(r);
   if (bad) return { ok: false, err: bad };
+  headOnce_('Products');
   var desc = toEn_(String(r.desc).trim()), details = toEn_(String(r.details || '').trim());
-  var cat = r.cat, sub = categories_().filter(function (c) { return c.n === r.cat; })[0].subs.length ? r.sub : '';
+  var catObj = categories_().filter(function (c) { return c.n === r.cat; })[0];
+  var cat = r.cat, sub = catObj.subs.length ? r.sub : '';
+  // the price is needed to publish; «يبدأ من» only in FROM_CATS
+  var price = toEn_(r.price).replace(/[^0-9]/g, '').replace(/^0+/, '');
+  if (!price || price.length > 6) return { ok: false, err: 'price' };
+  var from = r.from && catObj.from ? 'yes' : 'no';
+  if (from === 'yes' && !details) return { ok: false, err: 'details' };
   if (r.code) {
     var p = findProduct_(t, r.code);
     if (!p) return { ok: false, err: 'gone' };
+    // in Naii Flash today: the price stays as it is
+    if (inFlash_(p.code) && (price !== p.price || from === 'yes')) return { ok: false, err: 'flash' };
+    // a product from a pasted list is published together with its first photo
+    var first = !p.thumb_id;
+    if (first && !(r.full && r.thumb)) return { ok: false, err: 'photo' };
     if (r.full && r.thumb) {
       var oldF = p.full_id, oldT = p.thumb_id;
       p.full_id = savePhoto_('FULL', p.code + '.jpg', r.full);
       p.thumb_id = savePhoto_('THUMBS', p.code + '.jpg', r.thumb);
       trash_(oldF); trash_(oldT);
     }
-    p.desc = desc; p.details = details; p.cat = cat; p.sub = sub;
+    if (!p.price || +price > +p.price) p.price_raised = today_();
+    p.desc = desc; p.details = details; p.cat = cat; p.sub = sub; p.price = price; p.price_from = from;
+    if (first) { p.available = 'yes'; p.show_price = 'yes'; }
     writeRow_('Products', p);
-    return { ok: true, code: p.code };
+    return { ok: true, code: p.code, published: first };
   }
   if (!r.full || !r.thumb) return { ok: false, err: 'photo' };
   var req = String(r.req || '');
@@ -444,8 +479,8 @@ function tenantSave_(t, r) {
   t.product_counter = String(n);
   writeRow_('Tenants', t);
   var row = {
-    code: code, brand_code: t.brand_code, desc: desc, price: '', show_price: 'yes', details: details,
-    cat: cat, sub: sub, available: 'yes', status: 'normal', date_added: nowText_(), price_raised: '', req_id: req
+    code: code, brand_code: t.brand_code, desc: desc, price: price, show_price: 'yes', details: details,
+    cat: cat, sub: sub, available: 'yes', status: 'normal', date_added: nowText_(), price_raised: today_(), req_id: req, price_from: from
   };
   row.full_id = savePhoto_('FULL', code + '.jpg', r.full);
   row.thumb_id = savePhoto_('THUMBS', code + '.jpg', r.thumb);
@@ -453,9 +488,52 @@ function tenantSave_(t, r) {
   return { ok: true, code: code };
 }
 
+/**
+ * Adds a pasted list of products in one go, without photos. They are saved «not available»; the tenant adds
+ * a photo to each from «منتجاتي», then turns it on herself (t.avail refuses a product with no photo).
+ * r.items: [{desc, details, price, cat, sub}], at most 60. r.req makes a repeated send safe: nothing is added twice.
+ */
+function tenantBulk_(t, r) {
+  var items = r.items;
+  if (!Array.isArray(items) || !items.length || items.length > 60) return { ok: false, err: 'items' };
+  var cats = categories_();
+  var clean = [];
+  for (var i = 0; i < items.length; i++) {
+    var it = items[i] || {};
+    var details = toEn_(String(it.details || '').trim());
+    var bad = checkProduct_({ cat: it.cat, sub: it.sub, desc: toEn_(String(it.desc || '').trim()), details: details });
+    if (bad) return { ok: false, err: bad, i: i };
+    var price = toEn_(it.price).replace(/[^0-9]/g, '').replace(/^0+/, '');
+    if (price.length > 6) return { ok: false, err: 'price', i: i };
+    var cat = cats.filter(function (c) { return c.n === it.cat; })[0];
+    clean.push({ desc: toEn_(String(it.desc).trim()), details: details, price: price, cat: it.cat, sub: cat.subs.length ? it.sub : '' });
+  }
+  var req = String(r.req || '');
+  if (req) {
+    var done = rows_('Products').filter(function (p) { return p.brand_code === t.brand_code && p.req_id.indexOf(req + ':') === 0; });
+    if (done.length) return { ok: true, count: done.length, codes: done.map(function (p) { return p.code; }) };
+  }
+  var n = +t.product_counter || 0, now = nowText_(), day = today_();
+  var rows = clean.map(function (c, i) {
+    n++;
+    return {
+      code: t.brand_code + '-' + (n < 10 ? '0' + n : String(n)), brand_code: t.brand_code, full_id: '', thumb_id: '', desc: c.desc, price: c.price,
+      show_price: 'yes', details: c.details, cat: c.cat, sub: c.sub, available: 'no', status: 'normal', date_added: now,
+      price_raised: c.price ? day : '', req_id: req ? req + ':' + i : ''
+    };
+  });
+  t.product_counter = String(n);
+  writeRow_('Tenants', t);
+  headOnce_('Products');
+  appendRows_('Products', rows);
+  return { ok: true, count: rows.length, codes: rows.map(function (p) { return p.code; }) };
+}
+
 function tenantAvail_(t, r) {
   var p = findProduct_(t, r.code);
   if (!p) return { ok: false, err: 'gone' };
+  // a product from a pasted list has no photo yet: it cannot be shown to customers before it gets one
+  if (r.on && !p.thumb_id) return { ok: false, err: 'photo' };
   p.available = r.on ? 'yes' : 'no';
   writeRow_('Products', p);
   if (!r.on) cancelOffer_(p.code);
@@ -505,6 +583,7 @@ function tenantFlash_(t, r) {
   if (todayOffers_().some(function (f) { return f.brand_code === t.brand_code; })) return { ok: false, err: 'has' };
   var p = findProduct_(t, r.code);
   if (!p || p.available !== 'yes' || p.show_price !== 'yes' || !p.price) return { ok: false, err: 'gone' };
+  if (p.price_from === 'yes') return { ok: false, err: 'from' };
   if (p.price_raised === today_()) return { ok: false, err: 'raised' };
   var newPrice = Math.floor(+p.price * (100 - disc) / 100);
   appendRow_('Flash', { date: today_(), brand_code: t.brand_code, code: p.code, discount: disc, new_price: newPrice, old_price: p.price, cancelled: 'no', time: nowText_() });

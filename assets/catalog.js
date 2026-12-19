@@ -73,7 +73,7 @@
     S.cats = d.cats || [];
     S.prods = {};
     S.list = (d.p || []).map(function (a) {
-      var p = { code: a[0], brand: a[1], bname: (d.names || {})[a[1]] || a[1], desc: a[2], price: a[3], details: a[4], cat: a[5], sub: a[6], thumb: a[7], full: a[8], added: a[9] || '' };
+      var p = { code: a[0], brand: a[1], bname: (d.names || {})[a[1]] || a[1], desc: a[2], price: a[3], details: a[4], cat: a[5], sub: a[6], thumb: a[7], full: a[8], added: a[9] || '', from: a[10] === 1 };
       var f = d.flashOpen && d.flash && d.flash[p.code];
       if (f && p.price) p.flash = [+f[0], +f[1]];
       S.prods[p.code] = p;
@@ -157,7 +157,7 @@
   var card = function (p) {
     var n = qty(p.code);
     var price = p.flash ? '<span class="pr"><b>' + p.flash[0] + ' جنيه</b> <span class="strike">' + esc(p.price) + ' جنيه</span></span>'
-      : (p.price ? '<span class="pr"><b>' + esc(p.price) + ' جنيه</b></span>' : '');
+      : (p.price ? '<span class="pr"><b>' + (p.from ? '<span class="from">يبدأ من</span> ' : '') + esc(p.price) + ' جنيه</b></span>' : '');
     return '<div class="pcard" data-code="' + esc(p.code) + '">' +
       '<a class="phwrap" href="#p/' + encodeURIComponent(p.code) + '" aria-label="فتح صفحة المنتج"><img class="ph" loading="lazy" src="' + N.photo(p.thumb, 400) + '" alt="">' +
       (p.flash ? '<span class="fbadge">ناي فلاش <span dir="ltr">-' + p.flash[1] + '%</span></span>' : '') + '</a>' +
@@ -212,7 +212,7 @@
     if (S.fresh) A.ev('view', p.code, p.brand);
     var n = qty(p.code);
     var price = p.flash ? '<div class="row" style="align-items:baseline;gap:10px"><span class="bigprice">' + p.flash[0] + ' جنيه</span><span class="strike" style="font-size:16px">' + esc(p.price) + ' جنيه</span></div>'
-      : (p.price ? '<span class="bigprice">' + esc(p.price) + ' جنيه</span>' : '');
+      : (p.price ? '<span class="bigprice">' + (p.from ? '<span class="from">يبدأ من</span> ' : '') + esc(p.price) + ' جنيه</span>' + (p.from ? '<span style="font-size:15.5px;line-height:1.7;color:var(--ink)">للتفصيل حسب اختيارك تواصلي مع ناي ستورز على واتساب <b dir="ltr">' + esc(orderNumber()) + '</b></span>' : '') : '');
     return '<section class="screen">' + head + '<div class="scroll" id="sc">' +
       '<a class="phwrap bigph" href="#ph/' + encodeURIComponent(p.code) + '" aria-label="تكبير الصورة"><img class="ph" src="' + N.photo(p.thumb, 400) + '" data-full="' + N.photo(p.full, 1080) + '" alt="">' +
       (p.flash ? '<span class="fbadge">ناي فلاش <span dir="ltr">-' + p.flash[1] + '%</span></span>' : '') + '<span class="zoomhint">اضغطي لتكبير الصورة</span></a>' +
@@ -239,7 +239,7 @@
     var name = (Me.name || '').trim(), phone = N.toEn(Me.phone || '').replace(/[^0-9]/g, '');
     var msg = ['طلب جديد من كتالوج ناي', '*الاسم:* ' + name, '*الموبايل:* ' + phone, ''].concat(lines.filter(function (l) { return !l.gone; }).map(function (l) {
       var pr = priceOf(l.p);
-      return l.qty + ' × ' + l.brand + ' - ' + l.desc + (pr ? ' - ' + pr + ' جنيه' : '') + ' (' + l.code + ')';
+      return l.qty + ' × ' + l.brand + ' - ' + l.desc + (pr ? ' - ' + (l.p.from ? pr + ' جنيه (سعر متغير)' : pr + ' جنيه') : '') + ' (' + l.code + ')';
     }));
     var note = (C.note || '').trim();
     if (note) msg = msg.concat(['', '*ملاحظة العميل:* ' + note]);
@@ -261,7 +261,7 @@
   var cartLine = function (l) {
     var p = l.p, pr = '';
     if (p && p.flash) pr = '<div class="col" style="align-items:flex-start;gap:3px"><span><span class="strike" style="font-size:13.5px">' + esc(p.price) + ' جنيه</span> <b class="cprice">' + p.flash[0] + ' جنيه</b></span><span class="fpill">' + N.icons.bolt + 'ناي فلاش</span></div>';
-    else if (p && p.price) pr = '<b class="cprice">' + esc(p.price) + ' جنيه</b>';
+    else if (p && p.price) pr = p.from ? '<div class="col" style="align-items:flex-start;gap:2px"><b class="cprice"><span class="from">يبدأ من</span> ' + esc(p.price) + ' جنيه</b><span class="hint">السعر النهائي حسب المقاس أو التصميم</span></div>' : '<b class="cprice">' + esc(p.price) + ' جنيه</b>';
     return '<div class="cline' + (l.gone ? ' gone' : '') + '"><div class="between"><div class="row" style="flex-wrap:wrap;min-width:0"><span class="pbrand" style="font-size:16px">' + esc(l.brand) + '</span><span class="pill">' + esc(l.code) + '</span></div>' +
       '<button type="button" class="btn wred sm delbtn" data-act="rm" data-code="' + esc(l.code) + '" aria-label="حذف المنتج من الطلب">' + N.icons.bin + 'حذف</button></div>' +
       '<span style="font-size:14px;line-height:1.6">' + esc(l.desc) + '</span>' +
