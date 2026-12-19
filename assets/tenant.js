@@ -362,6 +362,19 @@
         (b.same === true ? '<button type="button" class="btn p big full" data-act="bnext"' + (b.cat ? '' : ' disabled') + '>إدخال البيانات</button>' : '') +
         '</div></section>';
     }
+    if (b.step === 'asksub') {
+      var subs = catOf(b.cat).subs;
+      return '<section class="screen">' + bar('إضافة قائمة منتجات', esc(b.cat), '', 'leave') +
+        '<div class="scroll" id="sc" style="padding:24px 20px 20px;gap:16px">' +
+        '<p class="ttl" style="font-size:21px;line-height:1.6;text-align:center;margin:8px 0">هل كل المنتجات في فئة فرعية واحدة؟</p>' +
+        '<div class="row" style="gap:12px"><button type="button" class="btn ' + (b.sameSub === true ? 'p' : 'w') + ' big full" data-act="bsamesub" data-v="1">نعم</button>' +
+        '<button type="button" class="btn w big full" data-act="bsamesub" data-v="0">لا</button></div>' +
+        '<label for="bsuball" style="font-size:16px;font-weight:700;margin-top:6px">الفئة الفرعية</label>' +
+        '<select id="bsuball" class="inp"><option value="">اختيار الفئة الفرعية</option>' + subs.map(function (x) { return '<option' + (x === b.sub ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' +
+        '<span class="hint">' + (b.sameSub === true ? 'الفئة اللي هتختاريها هتتملي في كل المنتجات، وتقدري تغيريها لأي منتج بعدين' : 'افتحي القائمة وشوفي الفئات عشان تتأكدي من إجابتك') + '</span>' +
+        (b.sameSub === true ? '<button type="button" class="btn p big full" data-act="bnextsub"' + (b.sub ? '' : ' disabled') + '>إدخال البيانات</button>' : '') +
+        '</div></section>';
+    }
     return '<section class="screen">' + bar('راجعي المنتجات (' + b.items.length + ')', 'عدّلي اللي محتاج، واختاري الفئة الفرعية لكل منتج', '', 'leave') +
       '<div class="scroll" id="sc" style="padding:18px 20px 24px;gap:18px">' + b.items.map(bulkBox).join('') +
       '<button type="button" class="btn p big full" data-act="bsend">إدخال المنتجات (' + b.items.length + ')</button>' +
@@ -498,6 +511,18 @@
     bnext: function () {
       var b = S.bulk;
       b.items.forEach(function (it) { it.cat = b.cat; it.sub = ''; });
+      // a main category with sub categories: one more question, about the sub category
+      b.sameSub = null; b.sub = '';
+      b.step = catOf(b.cat).subs.length ? 'asksub' : 'rows'; render();
+    },
+    bsamesub: function (el) {
+      var b = S.bulk;
+      if (el.getAttribute('data-v') === '1') { b.sameSub = true; keepRender(); return; }
+      b.sameSub = false; b.step = 'rows'; render();
+    },
+    bnextsub: function () {
+      var b = S.bulk;
+      b.items.forEach(function (it) { it.sub = b.sub; });
       b.step = 'rows'; render();
     },
     bback: function () { S.bulk.step = 'paste'; S.bulk.bad = null; render(); },
@@ -647,6 +672,7 @@
     if (t.id === 'fcat') { S.form.cat = t.value; S.form.sub = ''; S.form.dirty = true; keepRender(); }
     if (t.id === 'fsub') { S.form.sub = t.value; S.form.dirty = true; refreshForm(); }
     if (t.id === 'bcatall') { S.bulk.cat = t.value; keepRender(); }
+    if (t.id === 'bsuball') { S.bulk.sub = t.value; keepRender(); }
     if (t.hasAttribute('data-bcat')) { var ci = S.bulk.items[+t.getAttribute('data-bcat')]; ci.cat = t.value; ci.sub = ''; keepRender(); }
     if (t.hasAttribute('data-bsub')) { S.bulk.items[+t.getAttribute('data-bsub')].sub = t.value; }
     if (t.hasAttribute('data-disc')) { S.flashPick[t.getAttribute('data-disc')] = t.value; S.flashErr = {}; keepRender(); }
