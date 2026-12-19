@@ -344,10 +344,10 @@
     if (b.step === 'paste') {
       return '<section class="screen">' + bar('إضافة قائمة منتجات', 'كل منتج في سطر، والسعر في آخر السطر', '', 'leave') +
         '<div class="scroll" id="sc" style="padding:14px 20px 20px">' +
-        '<div style="background:#F3ECFB;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.8;color:#3A2F45">انسخي قائمة منتجاتك من واتساب والصقيها هنا، وبعدين اضغطي «افصلي القائمة».<br>المنتجات هتتحفظ <b>غير متوفرة</b> لحد ما تضيفي صورة لكل منتج من «منتجاتي».</div>' +
+        '<div style="background:#F3ECFB;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.8;color:#3A2F45">انسخي قائمة منتجاتك والصقيها هنا، وبعدين اضغطي «إدخال البيانات».<br>المنتجات هتتحفظ <b>غير متوفرة</b> لحد ما تضيفي صورة لكل منتج من «منتجاتي».</div>' +
         '<textarea id="btext" class="inp" rows="14" placeholder="مثال:&#10;لانشون لحم ساده 120&#10;لانشون بيف 120&#10;برجر لحم نص كيلو 250">' + esc(b.text) + '</textarea>' +
         (b.err ? '<span class="err">' + b.err + '</span>' : '') +
-        '<button type="button" class="btn p big full" id="bparse" data-act="bparse"' + (b.text.trim() ? '' : ' disabled') + '>افصلي القائمة</button></div></section>';
+        '<button type="button" class="btn p big full" id="bparse" data-act="bparse"' + (b.text.trim() ? '' : ' disabled') + '>إدخال البيانات</button></div></section>';
     }
     if (b.step === 'ask') {
       return '<section class="screen">' + bar('إضافة قائمة منتجات', 'لقينا ' + b.items.length + ' منتج', '', 'leave') +
