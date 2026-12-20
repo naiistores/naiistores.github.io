@@ -426,6 +426,11 @@ function savePhoto_(folderKey, name, b64) {
 }
 function trash_(id) { if (id) try { DriveApp.getFileById(id).setTrashed(true); } catch (e) { } }
 
+/** A mobile number (11 digits starting 01) written in the product text is refused: contacts are not put on products. */
+function hasPhone_(s) {
+  var t = toEn_(s).replace(/(\d)[\s\-.]+(?=\d)/g, '$1');
+  return (t.match(/\d+/g) || []).some(function (d) { return /^01\d{9}$/.test(d); });
+}
 function checkProduct_(r) {
   var cats = categories_();
   var cat = cats.filter(function (c) { return c.n === r.cat; })[0];
@@ -434,6 +439,7 @@ function checkProduct_(r) {
   var desc = String(r.desc || '').trim();
   if (!desc || words_(desc) > 7) return 'desc';
   if (String(r.details || '').length > 200) return 'details';
+  if (hasPhone_(desc) || hasPhone_(r.details)) return 'phone';
   return '';
 }
 

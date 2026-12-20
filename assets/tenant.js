@@ -74,6 +74,7 @@
       price: p ? String(p.price || '') : '', savedPrice: p ? String(p.price || '') : '', from: !!(p && p.from), publish: !p || !p.thumb, inF: !!(p && flashCode() === p.code)
     };
   };
+  var PHONE_MSG = 'ممنوع كتابة رقم الموبايل في الوصف أو التفاصيل. احذفيه الأول';
   var formState = function () {
     var f = S.form, cat = S.cats.filter(function (c) { return c.n === f.cat; })[0];
     var w = N.words(f.desc), dl = f.details.length;
@@ -87,6 +88,7 @@
     if (cat && cat.from && f.from && !f.details.trim()) missing.push('التفاصيل الإضافية (إمتى السعر بيتغير أو السعر حسب التصميم)');
     var msg = '';
     if (missing.length) msg = 'لسه ناقص: ' + missing.join('، ');
+    else if (N.hasPhone(f.desc) || N.hasPhone(f.details)) msg = PHONE_MSG;
     else if (w > 7) msg = 'الوصف أطول من 7 كلمات. اختصريه الأول';
     else if (dl > 200) msg = 'التفاصيل أطول من 200 حرف. اختصريها الأول';
     return { cat: cat, w: w, dl: dl, ok: !msg, msg: msg, canFrom: !!(cat && cat.from) };
@@ -432,6 +434,7 @@
     if (it.details.length > 200) return 'الوصف الإضافي أطول من 200 حرف';
     if (!cat) return 'اختاري الفئة الرئيسية';
     if (cat.subs.length && cat.subs.indexOf(it.sub) < 0) return 'اختاري الفئة الفرعية';
+    if (N.hasPhone(it.desc) || N.hasPhone(it.details)) return PHONE_MSG;
     return '';
   };
   // the first thing still missing, as {i: product number, msg}

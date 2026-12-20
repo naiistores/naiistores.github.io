@@ -20,6 +20,11 @@ var Naii = (function () {
   /** A word is anything between spaces. */
   D.words = function (t) { t = String(t || '').trim(); return t ? t.split(/\s+/).length : 0; };
   D.mobileOk = function (m) { return /^01[0-9]{9}$/.test(m); };
+  // a mobile number written in the product text (Arabic or English digits, with or without spaces)
+  D.hasPhone = function (s) {
+    var t = D.toEn(s).replace(/(\d)[\s\-.]+(?=\d)/g, '$1');
+    return (t.match(/\d+/g) || []).some(function (d) { return /^01\d{9}$/.test(d); });
+  };
 
   /** POST to the server. Text body = no CORS pre-check. Resolves with the JSON answer. */
   D.api = function (action, data, timeoutMs) {
