@@ -161,8 +161,8 @@
     return '<div class="pcard" data-code="' + esc(p.code) + '">' +
       '<a class="phwrap" href="#p/' + encodeURIComponent(p.code) + '" aria-label="فتح صفحة المنتج"><img class="ph" loading="lazy" src="' + N.photo(p.thumb, 400) + '" alt="">' +
       (p.flash ? '<span class="fbadge">ناي فلاش <span dir="ltr">-' + p.flash[1] + '%</span></span>' : '') + '</a>' +
-      '<div class="pinfo"><a class="plink" href="#p/' + encodeURIComponent(p.code) + '"><span class="pbrand">' + esc(p.bname) + '</span><span class="pdesc">' + esc(p.desc) + '</span>' + price + '</a>' +
-      '<span class="pill">' + esc(p.code) + '</span></div>' +
+      '<div class="pinfo"><a class="plink" href="#p/' + encodeURIComponent(p.code) + '"><span class="pbrand">' + esc(p.bname) + '</span><span class="pdesc">' + esc(p.desc) + '</span></a>' +
+      '<div class="prow"><a class="plink" href="#p/' + encodeURIComponent(p.code) + '">' + price + '</a><span class="pill">' + esc(p.code) + '</span></div></div>' +
       '<div class="pact">' + (n ? stepper(p.code, n) : '<button type="button" class="btn p sm full" data-act="add" data-code="' + esc(p.code) + '">أضيفي للطلب</button>') + '</div></div>';
   };
   var stepper = function (code, n, label, cls) {
