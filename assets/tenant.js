@@ -43,7 +43,7 @@
   var LOCK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9A8FA6" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   var thumb = function (p, size) {
     return '<div class="phwrap" style="width:' + size + 'px;height:' + size + 'px;flex-shrink:0;border:1px solid #EFE8F7;border-radius:10px">' +
-      (p.thumb ? '<button type="button" data-act="zoom" data-src="' + esc(p.full || p.thumb) + '" aria-label="تكبير صورة المنتج" style="all:unset;display:block;width:100%;height:100%;cursor:zoom-in"><img class="ph" loading="lazy" src="' + esc(p.thumb) + '" alt=""></button>'
+      (p.thumb ? '<img class="ph" loading="lazy" src="' + esc(p.thumb) + '" alt="">'
         : '<button type="button" data-act="edit" data-code="' + esc(p.code) + '" aria-label="أضيفي صورة للمنتج" style="width:100%;height:100%;border:2px dashed var(--red);border-radius:10px;background:#FFF5F3;color:var(--red);font:inherit;font-size:13.5px;font-weight:700;line-height:1.35;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px">' + N.icons.camera + 'أضيفي<br>صورة</button>') + '</div>';
   };
 
