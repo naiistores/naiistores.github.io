@@ -67,6 +67,8 @@
   };
 
   // ---------------- data ----------------
+  /** 1265 → 1,265: the thousands are shown with a comma, the number itself is unchanged */
+  var money = function (v) { return String(v == null ? '' : v).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
   var priceOf = function (p) { return p.flash ? p.flash[0] : (p.price ? +p.price : 0); };
   var useData = function (d) {
     S.data = d;
@@ -156,14 +158,14 @@
 
   var card = function (p) {
     var n = qty(p.code);
-    var price = p.flash ? '<span class="pr"><b>' + p.flash[0] + ' جنيه</b> <span class="strike">' + esc(p.price) + ' جنيه</span></span>'
-      : (p.price ? '<span class="pr"><b>' + (p.from ? '<span class="from">يبدأ من</span> ' : '') + esc(p.price) + ' جنيه</b></span>' : '');
+    var price = p.flash ? '<span class="pr"><b>' + money(p.flash[0]) + ' جنيه</b> <span class="strike">' + money(p.price) + ' جنيه</span></span>'
+      : (p.price ? '<span class="pr"><b>' + (p.from ? '<span class="from">يبدأ من</span> ' : '') + money(p.price) + ' جنيه</b></span>' : '');
     return '<div class="pcard" data-code="' + esc(p.code) + '">' +
       '<a class="phwrap" href="#p/' + encodeURIComponent(p.code) + '" aria-label="فتح صفحة المنتج"><img class="ph" loading="lazy" src="' + N.photo(p.thumb, 400) + '" alt="">' +
       (p.flash ? '<span class="fbadge">ناي فلاش <span dir="ltr">-' + p.flash[1] + '%</span></span>' : '') + '</a>' +
-      '<div class="pinfo"><a class="plink" href="#p/' + encodeURIComponent(p.code) + '"><span class="pbrand">' + esc(p.bname) + '</span><span class="pdesc">' + esc(p.desc) + '</span>' + price + '</a>' +
-      '<span class="pill">' + esc(p.code) + '</span></div>' +
-      '<div class="pact">' + (n ? stepper(p.code, n) : '<button type="button" class="btn p sm full" data-act="add" data-code="' + esc(p.code) + '">أضيفي للطلب</button>') + '</div></div>';
+      '<div class="pinfo"><a class="plink" href="#p/' + encodeURIComponent(p.code) + '"><span class="pbrand">' + esc(p.bname) + '</span><span class="pdesc">' + esc(p.desc) + '</span></a>' +
+      '<div class="prow"><a class="plink" href="#p/' + encodeURIComponent(p.code) + '">' + price + '</a><span class="pill">' + esc(p.code) + '</span></div></div>' +
+      '<div class="pact">' + (n ? stepper(p.code, n) : '<button type="button" class="btn p sm full" data-act="add" data-code="' + esc(p.code) + '">إضافة للطلب</button>') + '</div></div>';
   };
   var stepper = function (code, n, label, cls) {
     return '<div class="stepper' + (cls ? ' ' + cls : '') + '"><button type="button" class="step" data-act="plus" data-code="' + esc(code) + '" aria-label="زيادة">+</button><span>' + (label || '') + n +
@@ -211,8 +213,8 @@
     if (!p) return '<section class="screen">' + head + '<div class="scroll"><div class="empty"><p>هذا المنتج لم يعد متاحاً</p><button type="button" class="btn w" data-act="back">رجوع</button></div></div></section>';
     if (S.fresh) A.ev('view', p.code, p.brand);
     var n = qty(p.code);
-    var price = p.flash ? '<div class="row" style="align-items:baseline;gap:10px"><span class="bigprice">' + p.flash[0] + ' جنيه</span><span class="strike" style="font-size:16px">' + esc(p.price) + ' جنيه</span></div>'
-      : (p.price ? '<span class="bigprice">' + (p.from ? '<span class="from">يبدأ من</span> ' : '') + esc(p.price) + ' جنيه</span>' + (p.from ? '<span style="font-size:15.5px;line-height:1.7;color:var(--ink)">للشراء حسب اختيارك تواصلي مع ناي ستورز على واتساب <b dir="ltr">' + esc(orderNumber()) + '</b></span>' : '') : '');
+    var price = p.flash ? '<div class="row" style="align-items:baseline;gap:10px"><span class="bigprice">' + p.flash[0] + ' جنيه</span><span class="strike" style="font-size:16px">' + money(p.price) + ' جنيه</span></div>'
+      : (p.price ? '<span class="bigprice">' + (p.from ? '<span class="from">يبدأ من</span> ' : '') + money(p.price) + ' جنيه</span>' + (p.from ? '<span style="font-size:15.5px;line-height:1.7;color:var(--ink)">للشراء حسب اختيارك تواصلي مع ناي ستورز على واتساب <b dir="ltr">' + esc(orderNumber()) + '</b></span>' : '') : '');
     return '<section class="screen">' + head + '<div class="scroll" id="sc">' +
       '<a class="phwrap bigph" href="#ph/' + encodeURIComponent(p.code) + '" aria-label="تكبير الصورة"><img class="ph" src="' + N.photo(p.thumb, 400) + '" data-full="' + N.photo(p.full, 1080) + '" alt="">' +
       (p.flash ? '<span class="fbadge">ناي فلاش <span dir="ltr">-' + p.flash[1] + '%</span></span>' : '') + '<span class="zoomhint">اضغطي لتكبير الصورة</span></a>' +
@@ -220,7 +222,7 @@
       '<span class="pill" style="font-size:14px;padding:2px 12px">' + esc(p.code) + '</span>' +
       (p.details ? '<div class="card col"' + (p.from ? ' style="border:1px solid var(--red)"' : '') + '><span style="font-size:14px;font-weight:700;color:var(--pd)">تفاصيل إضافية</span><p style="margin:0;font-size:15px;line-height:1.8;color:#3A3935;white-space:pre-line">' + esc(p.details) + '</p></div>' : '') +
       '</div><div class="bottom">' + (n ? stepper(p.code, n, 'في طلبك: ', 'big')
-        : '<button type="button" class="btn p big full" data-act="add" data-code="' + esc(p.code) + '">أضيفي للطلب</button>') + cartBar(true) + '</div></section>';
+        : '<button type="button" class="btn p big full" data-act="add" data-code="' + esc(p.code) + '">إضافة للطلب</button>') + cartBar(true) + '</div></section>';
   };
 
   var screenPhoto = function (r) {
@@ -260,8 +262,8 @@
 
   var cartLine = function (l) {
     var p = l.p, pr = '';
-    if (p && p.flash) pr = '<div class="col" style="align-items:flex-start;gap:3px"><span><span class="strike" style="font-size:13.5px">' + esc(p.price) + ' جنيه</span> <b class="cprice">' + p.flash[0] + ' جنيه</b></span><span class="fpill">' + N.icons.bolt + 'ناي فلاش</span></div>';
-    else if (p && p.price) pr = p.from ? '<div class="col" style="align-items:flex-start;gap:2px"><b class="cprice"><span class="from">يبدأ من</span> ' + esc(p.price) + ' جنيه</b><span class="hint">السعر النهائي حسب المقاس أو التصميم</span></div>' : '<b class="cprice">' + esc(p.price) + ' جنيه</b>';
+    if (p && p.flash) pr = '<div class="col" style="align-items:flex-start;gap:3px"><span><span class="strike" style="font-size:13.5px">' + money(p.price) + ' جنيه</span> <b class="cprice">' + p.flash[0] + ' جنيه</b></span><span class="fpill">' + N.icons.bolt + 'ناي فلاش</span></div>';
+    else if (p && p.price) pr = p.from ? '<div class="col" style="align-items:flex-start;gap:2px"><b class="cprice"><span class="from">يبدأ من</span> ' + money(p.price) + ' جنيه</b><span class="hint">السعر النهائي حسب المقاس أو التصميم</span></div>' : '<b class="cprice">' + money(p.price) + ' جنيه</b>';
     return '<div class="cline' + (l.gone ? ' gone' : '') + '"><div class="between"><div class="row" style="flex-wrap:wrap;min-width:0"><span class="pbrand" style="font-size:16px">' + esc(l.brand) + '</span><span class="pill">' + esc(l.code) + '</span></div>' +
       '<button type="button" class="btn wred sm delbtn" data-act="rm" data-code="' + esc(l.code) + '" aria-label="حذف المنتج من الطلب">' + N.icons.bin + 'حذف</button></div>' +
       '<span style="font-size:14px;line-height:1.6">' + esc(l.desc) + '</span>' +
@@ -274,7 +276,7 @@
     var st = buildCart();
     var head = '<div class="bar"><h1 style="font-size:20px;color:var(--pd)">طلبي</h1><button type="button" class="btn w sm end" data-act="shop">رجوع للتسوق</button></div>';
     if (!st.lines.length) {
-      return '<section class="screen">' + head + '<div class="scroll"><div class="empty"><p class="ttl">طلبك فاضي</p><p class="muted">اضغطي «أضيفي للطلب» على أي منتج يعجبك، وهتلاقيه هنا.</p>' +
+      return '<section class="screen">' + head + '<div class="scroll"><div class="empty"><p class="ttl">طلبك فاضي</p><p class="muted">اضغطي «إضافة للطلب» على أي منتج يعجبك، وهتلاقيه هنا.</p>' +
         '<button type="button" class="btn w" data-act="shop">رجوع للتسوق</button></div></div></section>';
     }
     if (S.fresh) { if (st.big) A.ev('big', st.lines.length); if (st.gone) A.ev('gone'); if (st.noNumber) A.ev('nonum'); }
