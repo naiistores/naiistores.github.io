@@ -165,7 +165,7 @@
       (p.flash ? '<span class="fbadge">ناي فلاش <span dir="ltr">-' + p.flash[1] + '%</span></span>' : '') + '</a>' +
       '<div class="pinfo"><a class="plink" href="#p/' + encodeURIComponent(p.code) + '"><span class="pbrand">' + esc(p.bname) + '</span><span class="pdesc">' + esc(p.desc) + '</span></a>' +
       '<div class="prow"><a class="plink" href="#p/' + encodeURIComponent(p.code) + '">' + price + '</a><span class="pill">' + esc(p.code) + '</span></div></div>' +
-      '<div class="pact">' + (n ? stepper(p.code, n) : '<button type="button" class="btn p sm full" data-act="add" data-code="' + esc(p.code) + '">أضيفي للطلب</button>') + '</div></div>';
+      '<div class="pact">' + (n ? stepper(p.code, n) : '<button type="button" class="btn p sm full" data-act="add" data-code="' + esc(p.code) + '">إضافة للطلب</button>') + '</div></div>';
   };
   var stepper = function (code, n, label, cls) {
     return '<div class="stepper' + (cls ? ' ' + cls : '') + '"><button type="button" class="step" data-act="plus" data-code="' + esc(code) + '" aria-label="زيادة">+</button><span>' + (label || '') + n +
@@ -222,7 +222,7 @@
       '<span class="pill" style="font-size:14px;padding:2px 12px">' + esc(p.code) + '</span>' +
       (p.details ? '<div class="card col"' + (p.from ? ' style="border:1px solid var(--red)"' : '') + '><span style="font-size:14px;font-weight:700;color:var(--pd)">تفاصيل إضافية</span><p style="margin:0;font-size:15px;line-height:1.8;color:#3A3935;white-space:pre-line">' + esc(p.details) + '</p></div>' : '') +
       '</div><div class="bottom">' + (n ? stepper(p.code, n, 'في طلبك: ', 'big')
-        : '<button type="button" class="btn p big full" data-act="add" data-code="' + esc(p.code) + '">أضيفي للطلب</button>') + cartBar(true) + '</div></section>';
+        : '<button type="button" class="btn p big full" data-act="add" data-code="' + esc(p.code) + '">إضافة للطلب</button>') + cartBar(true) + '</div></section>';
   };
 
   var screenPhoto = function (r) {
@@ -276,7 +276,7 @@
     var st = buildCart();
     var head = '<div class="bar"><h1 style="font-size:20px;color:var(--pd)">طلبي</h1><button type="button" class="btn w sm end" data-act="shop">رجوع للتسوق</button></div>';
     if (!st.lines.length) {
-      return '<section class="screen">' + head + '<div class="scroll"><div class="empty"><p class="ttl">طلبك فاضي</p><p class="muted">اضغطي «أضيفي للطلب» على أي منتج يعجبك، وهتلاقيه هنا.</p>' +
+      return '<section class="screen">' + head + '<div class="scroll"><div class="empty"><p class="ttl">طلبك فاضي</p><p class="muted">اضغطي «إضافة للطلب» على أي منتج يعجبك، وهتلاقيه هنا.</p>' +
         '<button type="button" class="btn w" data-act="shop">رجوع للتسوق</button></div></div></section>';
     }
     if (S.fresh) { if (st.big) A.ev('big', st.lines.length); if (st.gone) A.ev('gone'); if (st.noNumber) A.ev('nonum'); }
