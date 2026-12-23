@@ -14,7 +14,7 @@ var DISCOUNTS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70];
 var FROM_CATS = ['ملابس', 'شنط وأحذية وإكسسوارات', 'مفروشات وديكور'];
 
 var HEAD = {
-  Tenants: ['brand_code', 'brand_name', 'tenant_name', 'whatsapp', 'link_code', 'status', 'product_counter', 'date_added', 'date_deleted'],
+  Tenants: ['brand_code', 'brand_name', 'tenant_name', 'whatsapp', 'link_code', 'status', 'product_counter', 'date_added', 'date_deleted', 'device'],
   Products: ['code', 'brand_code', 'full_id', 'thumb_id', 'desc', 'price', 'show_price', 'details', 'cat', 'sub', 'available', 'status', 'date_added', 'price_raised', 'req_id', 'price_from'],
   Categories: ['category', 'subcategories'],
   Settings: ['key', 'value', 'شرح'],
@@ -377,11 +377,17 @@ function todayOffers_() {
 // Tenant actions
 // ===================================================================
 function withTenant_(r, fn, write) {
-  var key = String(r.k || '');
+  var key = String(r.k || ''), dev = String(r.d || '');
   if (key.length < 10) return { ok: false, err: 'link' };
   var run = function () {
     var t = rows_('Tenants').filter(function (x) { return x.link_code === key; })[0];
     if (!t || t.status !== 'active') return { ok: false, err: 'link' };
+    // the link works on the first phone/browser that opens it; any other device is refused until a new link is made
+    if (!t.device) {
+      if (!dev) return { ok: false, err: 'link' };
+      t.device = dev;
+      writeRow_('Tenants', t);
+    } else if (t.device !== dev) return { ok: false, err: 'link' };
     var res = fn(t, r);
     if (write && res && res.ok) clearCatalogCache_();
     return res;
@@ -727,6 +733,7 @@ function adminNewLink_(r) {
   var t = findTenantRow_(r.code);
   if (!t) return { ok: false, err: 'gone' };
   t.link_code = randomCode_(24);
+  t.device = '';
   writeRow_('Tenants', t);
   return { ok: true, link: tenantLink_(t), brand: t.brand_name };
 }

@@ -8,7 +8,13 @@
   var DISCOUNTS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70];
   var GENERIC = 'حصل خطأ، حاولي مرة أخرى';
 
-  var call = function (a, data, ms) { return N.api(a, Object.assign({ k: KEY }, data || {}), ms); };
+  // this browser's own id: the link opens only on the device that opened it first
+  var devId = (function () {
+    var v = '';
+    try { v = localStorage.getItem('naiiDev') || ''; if (!v) { v = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('naiiDev', v); } } catch (e) { }
+    return v || (Math.random().toString(36).slice(2) + Date.now().toString(36));
+  })();
+  var call = function (a, data, ms) { return N.api(a, Object.assign({ k: KEY, d: devId }, data || {}), ms); };
   var stopped = function () {
     window.NAII_STARTED = true;
     view.innerHTML = '<section class="screen"><div class="empty" style="padding:32px"><div style="width:96px;height:96px;border-radius:50%;background:var(--pl);display:flex;align-items:center;justify-content:center">' + N.icons.lock +
