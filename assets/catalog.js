@@ -435,9 +435,7 @@
       if (st.sendOff || S.sending) return;
       A.ev('send', st.lines.length, st.lines.reduce(function (a, l) { return a + l.qty; }, 0), (C.note || '').trim() ? 'yes' : 'no');
       A.flush(st.phone);
-      var w = null;
-      try { w = window.open(st.url, '_blank'); } catch (e) { }
-      if (!w) location.href = st.url;
+      location.href = st.url;
       S.sending = true; S.copied = false; rerenderKeep();
       setTimeout(function () { S.sending = false; if (route().name === 'cart' && !document.querySelector('.modal')) rerenderKeep(); else { var b = document.getElementById('sendbtn'); if (b) { b.disabled = buildCart().sendOff; b.lastChild.textContent = 'إرسال الطلب على واتساب'; } } }, 2000);
       S.flow = 'ask'; rerenderKeep();
