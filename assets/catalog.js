@@ -274,7 +274,7 @@
 
   var screenCart = function () {
     var st = buildCart();
-    var head = '<div class="bar"><h1 style="font-size:20px;color:var(--pd)">طلبي</h1><button type="button" class="btn w sm end" data-act="shop">رجوع للتسوق</button></div>';
+    var head = '<div class="bar"><h1 style="font-size:20px;color:var(--pd)">سلة الطلبات</h1><button type="button" class="btn w sm end" data-act="shop">رجوع للتسوق</button></div>';
     if (!st.lines.length) {
       return '<section class="screen">' + head + '<div class="scroll"><div class="empty"><p class="ttl">طلبك فاضي</p><p class="muted">اضغطي «إضافة للطلب» على أي منتج يعجبك، وهتلاقيه هنا.</p>' +
         '<button type="button" class="btn w" data-act="shop">رجوع للتسوق</button></div></div></section>';
