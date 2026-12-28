@@ -318,7 +318,7 @@
       '<span class="hint" id="ncount" style="' + (st.noteOver ? 'color:var(--red);font-weight:700' : '') + '">' + st.noteWords + '/15 كلمة' + (st.noteOver ? ' · الملاحظة 15 كلمة بس' : '') + '</span></div>' +
       '<div class="card col" style="gap:8px"><span class="lbl" style="color:var(--pd)">بياناتك</span>' +
       '<label class="field" style="font-size:14px;font-weight:700">الاسم<input id="mname" class="inp" type="text" autocomplete="name" placeholder="اكتبي اسمك هنا" value="' + esc(Me.name) + '" style="background:var(--bg)"></label>' +
-      '<label class="field" style="font-size:14px;font-weight:700">رقم الموبايل<input id="mphone" class="inp" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="مثال: 01012345678" value="' + esc(Me.phone) + '" style="background:var(--bg);text-align:right"></label>' +
+      '<label class="field" style="font-size:14px;font-weight:700">رقم تليفون عشان الديلفري<input id="mphone" class="inp" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="مثال: 01012345678" value="' + esc(Me.phone) + '" style="background:var(--bg);text-align:right"></label>' +
       '<span class="err" id="pherr"' + (st.phone.length >= 11 && !N.mobileOk(st.phone) ? '' : ' hidden') + '>رقم الموبايل 11 رقم ويبدأ بـ 01</span></div>' +
       '<div class="wabox"><span style="font-size:14px;font-weight:700;color:#3B6B2A">هكذا ستظهر الرسالة في واتساب</span><div id="preview">' + preview + '</div></div>';
     var copied = S.copied ? '<div class="copied" role="status"><b style="font-size:15px;color:var(--ok)">تم نسخ الطلب</b><span>افتحي واتساب وابعتيه لرقم طلبات ناي</span>' +
