@@ -272,12 +272,35 @@
         '</span><button type="button" class="step" data-act="minus1" data-code="' + esc(l.code) + '" aria-label="إنقاص">−</button></div></div>') + '</div>';
   };
 
+  var flowHead = '<div class="bar"><h1 style="font-size:20px;color:var(--pd)">سلة الطلبات</h1><button type="button" class="btn w sm end" data-act="shop">رجوع للتسوق</button></div>';
+  var greenCard = 'background:var(--wa);color:#fff;border-radius:14px;padding:22px 16px;font-weight:700;font-size:17px;text-align:center;cursor:pointer;line-height:1.7';
+  var screenFlow = function () {
+    var wrap = function (inner) { return '<section class="screen">' + flowHead + '<div class="scroll" id="sc"><div style="display:flex;flex-direction:column;gap:20px;padding:8px 0">' + inner + '</div></div></section>'; };
+    if (S.flow === 'ask') return wrap('<div class="card col" style="gap:20px"><button type="button" class="btn p big full" data-act="fdone" style="font-size:19px;line-height:1.6">خلاص أرسلتي الطلب على واتس اب ناي؟<span style="display:block;font-size:19px;font-weight:400;margin-top:4px;opacity:.9">طيب اضغطي هنا عشان تفضّي السلة</span></button>' +
+      '<button type="button" class="btn w big full" data-act="fno" style="font-size:19px">لأ. واتس اب ناي ما فتحش</button></div>');
+    if (S.flow === 'loading') return wrap('<div class="card col" style="padding:30px;text-align:center"><span class="muted">لحظة...</span></div>');
+    if (S.flow === 'copied') return wrap('<div data-act="fback" style="' + greenCard + '">عملت نسخة (Copy) من طلبك. افتحي واتس اب ناي واعملي لصق (Paste) هناك و ارسال.<b dir="ltr" style="display:block;font-size:30px;margin-top:16px;letter-spacing:1px">' + esc(orderNumber()) + '</b></div>');
+    if (S.flow === 'thanks') return wrap('<div data-act="fempty" style="' + greenCard + '">السلة فضيت. شكرا جزيلاً<div style="font-size:32px;margin-top:10px">' + S.count + '</div></div>');
+    return wrap('<div class="empty"><p class="ttl" style="font-size:20px">سلة الطلبات فاضية</p><p class="sub" style="font-size:15px">اضغطي «إضافة للطلب» على أي منتج يعجبك، وهتلاقيه هنا.</p></div>');
+  };
+  var flowTimer = null;
+  var startCount = function () {
+    clearInterval(flowTimer);
+    flowTimer = setInterval(function () {
+      if (S.flow !== 'thanks') { clearInterval(flowTimer); flowTimer = null; return; }
+      S.count -= 1;
+      if (S.count > 0) { render(); return; }
+      clearInterval(flowTimer); flowTimer = null;
+      S.flow = 'empty'; render();
+    }, 1000);
+  };
+
   var screenCart = function () {
+    if (S.flow) return screenFlow();
     var st = buildCart();
-    var head = '<div class="bar"><h1 style="font-size:20px;color:var(--pd)">طلبي</h1><button type="button" class="btn w sm end" data-act="shop">رجوع للتسوق</button></div>';
+    var head = '<div class="bar"><h1 style="font-size:20px;color:var(--pd)">سلة الطلبات</h1><button type="button" class="btn w sm end" data-act="shop">رجوع للتسوق</button></div>';
     if (!st.lines.length) {
-      return '<section class="screen">' + head + '<div class="scroll"><div class="empty"><p class="ttl">طلبك فاضي</p><p class="muted">اضغطي «إضافة للطلب» على أي منتج يعجبك، وهتلاقيه هنا.</p>' +
-        '<button type="button" class="btn w" data-act="shop">رجوع للتسوق</button></div></div></section>';
+      return '<section class="screen">' + head + '<div class="scroll"><div class="empty"><p class="ttl" style="font-size:20px">سلة الطلبات فاضية</p><p class="muted">اضغطي «إضافة للطلب» على أي منتج يعجبك، وهتلاقيه هنا.</p></div></div></section>';
     }
     if (S.fresh) { if (st.big) A.ev('big', st.lines.length); if (st.gone) A.ev('gone'); if (st.noNumber) A.ev('nonum'); }
     var preview = st.msg.split('\n').map(function (ln) {
@@ -344,7 +367,7 @@
     var old = document.getElementById('sc');
     if (old && lastKey) S.scroll[lastKey] = old.scrollTop;
     if (farKey && farthest) { A.ev('far', farKey, farthest); farthest = 0; }
-    if (r.name !== 'cart') S.copied = false;
+    if (r.name !== 'cart') { S.copied = false; S.flow = null; }
     var html = r.name === 'cat' ? screenCat(r) : r.name === 'flash' ? screenFlash() : r.name === 'product' ? screenProduct(r)
       : r.name === 'photo' ? screenPhoto(r) : r.name === 'cart' ? screenCart() : screenHome('ok');
     if (!html) return;
@@ -417,11 +440,12 @@
       if (!w) location.href = st.url;
       S.sending = true; S.copied = false; rerenderKeep();
       setTimeout(function () { S.sending = false; if (route().name === 'cart' && !document.querySelector('.modal')) rerenderKeep(); else { var b = document.getElementById('sendbtn'); if (b) { b.disabled = buildCart().sendOff; b.lastChild.textContent = 'إرسال الطلب على واتساب'; } } }, 2000);
-      N.modal('<p class="ttl center" style="font-size:19px">اتفتح واتساب ورسالة طلبك جاهزة فيه. اضغطي «إرسال» هناك.</p><p class="sub center">لو ما فتحش واتساب، إنسخي الطلب وافتحي واتساب وابعتيه بنفسك.</p>', [
-        { t: 'إنسخي الطلب وابعتيه على واتساب', c: 'p', f: function () { A.ev('copy_box'); N.copy(buildCart().msg).then(function () { S.copied = true; rerenderKeep(); }); } },
-        { t: 'تم الإرسال، فضّي السلة', c: 'w', f: function () { C.items = {}; C.snap = {}; C.note = ''; saveCart(); S.copied = false; rerenderKeep(); } }
-      ]);
+      S.flow = 'ask'; rerenderKeep();
     },
+    fdone: function () { C.items = {}; C.snap = {}; C.note = ''; saveCart(); S.flow = 'thanks'; S.count = 3; startCount(); rerenderKeep(); },
+    fno: function () { S.flow = 'loading'; rerenderKeep(); try { N.copy(buildCart().msg).catch(function () {}); } catch (e) { } setTimeout(function () { if (S.flow === 'loading') { S.flow = 'copied'; rerenderKeep(); } }, 500); },
+    fback: function () { S.flow = 'ask'; rerenderKeep(); },
+    fempty: function () { clearInterval(flowTimer); flowTimer = null; S.flow = 'empty'; rerenderKeep(); },
     copy: function () {
       var st = buildCart();
       if (st.copyOff) return;
