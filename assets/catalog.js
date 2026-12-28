@@ -277,7 +277,7 @@
   var screenFlow = function () {
     var wrap = function (inner, act) { return '<section class="screen"' + (act ? ' data-act="' + act + '"' : '') + '>' + flowHead + '<div class="scroll" id="sc"><div style="display:flex;flex-direction:column;gap:20px;padding:8px 0">' + inner + '</div></div></section>'; };
     var fmtNum = function () { var n = orderNumber(); return n.length === 11 ? n.slice(0,3) + ' ' + n.slice(3,6) + ' ' + n.slice(6,9) + ' ' + n.slice(9) : n; };
-    if (S.flow === 'ask') return wrap('<div class="card col" style="gap:20px"><button type="button" class="btn p full" data-act="fdone" style="display:block;height:auto;font-size:21px;line-height:1.7;padding:22px 16px;white-space:normal">'+'<span style="display:block;font-weight:700">خلاص أرسلتي الطلب على واتس اب ناي؟</span>'+'<span style="display:block;font-weight:700">لو أيوة، اضغطي هنا عشان نفضّي السلة</span></button>'+'<button type="button" class="btn w big full" data-act="fno" style="font-size:19px">لأ. واتس اب ناي ما فتحش</button>'+'</div>');
+    if (S.flow === 'ask') return wrap('<div class="card col" style="gap:20px"><button type="button" class="btn p full" data-act="fdone" style="display:block;height:auto;font-size:17px;line-height:1.7;padding:22px 16px;white-space:normal">'+'<span style="display:block;font-weight:700">خلاص أرسلتي الطلب على واتس اب ناي؟</span>'+'<span style="display:block;font-weight:700">لو أيوة، اضغطي هنا عشان نفضّي السلة</span></button>'+'<button type="button" class="btn w big full" data-act="fno" style="font-size:19px">لأ. واتس اب ناي ما فتحش</button>'+'</div>');
     if (S.flow === 'loading') return wrap('<div class="card col" style="padding:30px;text-align:center"><span class="muted">لحظة...</span></div>');
     if (S.flow === 'copied') return wrap('<div style="' + greenCard + '">عملت نسخة (Copy) من طلبك. افتحي واتس اب ناي واعملي لصق (Paste) هناك و ارسال.<b dir="ltr" style="display:block;font-size:30px;margin-top:16px;letter-spacing:1px">' + fmtNum() + '</b></div>', 'fback');
     if (S.flow === 'thanks') return wrap('<div data-act="fempty" style="' + greenCard + '">السلة فضيت. شكرا جزيلاً<div style="font-size:32px;margin-top:10px">' + S.count + '</div></div>');
@@ -302,6 +302,7 @@
     if (!st.lines.length) {
       return '<section class="screen">' + head + '<div class="scroll"><div class="empty"><p class="ttl" style="font-size:20px">سلة الطلبات فاضية</p><p class="muted">اضغطي «إضافة للطلب» على أي منتج يعجبك، وهتلاقيه هنا.</p></div></div></section>';
     }
+    head = head.replace('<button type="button" class="btn w sm end" data-act="shop">رجوع للتسوق</button>', '<div class="end" style="display:flex;gap:8px"><button type="button" class="btn w sm" data-act="clearask">فضي السلة</button><button type="button" class="btn w sm" data-act="shop">رجوع للتسوق</button></div>');
     if (S.fresh) { if (st.big) A.ev('big', st.lines.length); if (st.gone) A.ev('gone'); if (st.noNumber) A.ev('nonum'); }
     var preview = st.msg.split('\n').map(function (ln) {
       var m = /^\*([^*]+)\*(.*)$/.exec(ln);
@@ -440,6 +441,9 @@
       setTimeout(function () { S.sending = false; if (route().name === 'cart' && !document.querySelector('.modal')) rerenderKeep(); else { var b = document.getElementById('sendbtn'); if (b) { b.disabled = buildCart().sendOff; b.lastChild.textContent = 'إرسال الطلب على واتساب'; } } }, 2000);
       S.flow = 'ask'; rerenderKeep();
     },
+    clearask: function () { N.modal('<p class="ttl">متأكدة من إلغاء كل ما في السلة؟</p>', [
+      { t: 'نعم متأكدة', c: 'red', f: function () { C.items = {}; C.snap = {}; C.note = ''; saveCart(); S.flow = null; rerenderKeep(); } },
+      { t: 'لا. رجوع', c: 'w' }]); },
     fdone: function () { C.items = {}; C.snap = {}; C.note = ''; saveCart(); S.flow = 'thanks'; S.count = 3; startCount(); rerenderKeep(); },
     fno: function () { S.flow = 'loading'; rerenderKeep(); try { N.copy(buildCart().msg).catch(function () {}); } catch (e) { } setTimeout(function () { if (S.flow === 'loading') { S.flow = 'copied'; rerenderKeep(); } }, 500); },
     fback: function () { S.flow = 'ask'; rerenderKeep(); },
