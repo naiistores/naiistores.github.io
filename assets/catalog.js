@@ -314,12 +314,12 @@
       (st.big ? '<div class="note yellow">طلبك كبير (' + st.lines.length + ' منتج مختلف). زر الإرسال المباشر مش بيشتغل مع الطلبات الكبيرة. اضغطي «إنسخي الطلب وابعتيه على واتساب»، وبعدين الصقيه في محادثة ناي واضغطي إرسال.</div>' : '') +
       (st.noNumber ? '<div class="note redn">رقم استقبال الطلبات مش مضبوط دلوقتي. جربي تاني بعدين أو كلّمي ناي ستورز.</div>' : '') +
       st.lines.map(cartLine).join('') +
-      '<div class="card col" style="gap:6px"><label for="onote" class="lbl" style="color:var(--pd)">ملاحظة على الطلب (اختياري)</label>' +
-      '<textarea id="onote" class="inp' + (st.noteOver ? ' bad' : '') + '" rows="2" placeholder="مثل: مقاس L للقميص، ومن غير شطة للمخلل" style="font-size:16px;background:var(--bg)">' + esc(C.note) + '</textarea>' +
+      '<div class="card col" style="gap:6px;padding:10px 12px"><div class="between" style="flex-wrap:wrap;gap:2px 8px"><label for="onote" class="lbl" style="color:var(--pd);font-size:15px">ملاحظة على الطلب (اختياري)</label>' +
       '<span class="hint" id="ncount" style="' + (st.noteOver ? 'color:var(--red);font-weight:700' : '') + '">' + st.noteWords + '/15 كلمة' + (st.noteOver ? ' · الملاحظة 15 كلمة بس' : '') + '</span></div>' +
-      '<div class="card col" style="gap:8px"><span class="lbl" style="color:var(--pd)">بياناتك</span>' +
-      '<label class="field" style="font-size:14px;font-weight:700">الاسم<input id="mname" class="inp" type="text" autocomplete="name" placeholder="اكتبي اسمك هنا" value="' + esc(Me.name) + '" style="background:var(--bg)"></label>' +
-      '<label class="field" style="font-size:14px;font-weight:700">رقم الموبايل<input id="mphone" class="inp" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="مثال: 01012345678" value="' + esc(Me.phone) + '" style="background:var(--bg);text-align:right"></label>' +
+      '<textarea id="onote" class="inp' + (st.noteOver ? ' bad' : '') + ' one" rows="1" placeholder="مثل: مقاس L للقميص، ومن غير شطة للمخلل" style="font-size:16px;background:var(--bg)">' + esc(C.note) + '</textarea></div>' +
+      '<div class="card col" style="gap:8px;padding:10px 12px">' +
+      '<label class="frow"><span>الاسم</span><input id="mname" class="inp" type="text" autocomplete="name" placeholder="اكتبي اسمك هنا" value="' + esc(Me.name) + '" style="background:var(--bg)"></label>' +
+      '<label class="frow"><span>الموبايل</span><input id="mphone" class="inp" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="مثال: 01012345678" value="' + esc(Me.phone) + '" style="background:var(--bg);text-align:right"></label>' +
       '<span class="err" id="pherr"' + (st.phone.length >= 11 && !N.mobileOk(st.phone) ? '' : ' hidden') + '>رقم الموبايل 11 رقم ويبدأ بـ 01</span></div>' +
       '<div class="wabox"><span style="font-size:14px;font-weight:700;color:#3B6B2A">هكذا ستظهر الرسالة في واتساب</span><div id="preview">' + preview + '</div></div>';
     var copied = S.copied ? '<div class="copied" role="status"><b style="font-size:15px;color:var(--ok)">تم نسخ الطلب</b><span>افتحي واتساب وابعتيه لرقم طلبات ناي</span>' +
@@ -360,6 +360,7 @@
 
   // ---------------- render ----------------
   var observer = null, farthest = 0, farKey = '';
+  var growNote = function () { var t = document.getElementById('onote'); if (!t) return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
   var render = function () {
     if (!S.data) return;
     if (S.data.locked) { view.innerHTML = screenLocked(); return; }
@@ -374,6 +375,7 @@
       : r.name === 'photo' ? screenPhoto(r) : r.name === 'cart' ? screenCart() : screenHome('ok');
     if (!html) return;
     view.innerHTML = html;
+    growNote();
     // home page without the cart bar ends on the rose fabric; everything else ends on the light page colour
     document.body.classList.toggle('rose', r.name === 'home' && !Object.keys(C.items).length);
     document.body.classList.toggle('dark', r.name === 'photo');
@@ -458,7 +460,7 @@
   });
   app.addEventListener('input', function (e) {
     var id = e.target.id;
-    if (id === 'onote') { C.note = e.target.value; saveCart(); refreshCartLive(); }
+    if (id === 'onote') { C.note = e.target.value; saveCart(); growNote(); refreshCartLive(); }
     if (id === 'mname') { Me.name = e.target.value; saveMe(); refreshCartLive(); }
     if (id === 'mphone') {
       var v = N.toEn(e.target.value);
