@@ -261,14 +261,15 @@
   };
 
   var cartLine = function (l) {
-    var p = l.p, pr = '';
-    if (p && p.flash) pr = '<div class="col" style="align-items:flex-start;gap:3px"><span><span class="strike" style="font-size:13.5px">' + money(p.price) + ' جنيه</span> <b class="cprice">' + p.flash[0] + ' جنيه</b></span><span class="fpill">' + N.icons.bolt + 'ناي فلاش</span></div>';
-    else if (p && p.price) pr = p.from ? '<div class="col" style="align-items:flex-start;gap:2px"><b class="cprice"><span class="from">يبدأ من</span> ' + money(p.price) + ' جنيه</b><span class="hint">السعر النهائي حسب المقاس أو التصميم</span></div>' : '<b class="cprice">' + money(p.price) + ' جنيه</b>';
-    return '<div class="cline' + (l.gone ? ' gone' : '') + '"><div class="between"><div class="row" style="flex-wrap:wrap;min-width:0"><span class="pbrand" style="font-size:16px">' + esc(l.brand) + '</span><span class="pill">' + esc(l.code) + '</span></div>' +
-      '<button type="button" class="btn wred sm delbtn" data-act="rm" data-code="' + esc(l.code) + '" aria-label="حذف المنتج من الطلب">' + N.icons.bin + 'حذف</button></div>' +
-      '<span style="font-size:14px;line-height:1.6">' + esc(l.desc) + '</span>' +
-      (l.gone ? '<span class="gonemsg">هذا المنتج لم يعد متاحاً. احذفيه لإكمال الطلب.</span>' :
-        '<div class="between">' + (pr || '<span></span>') + '<div class="stepper cstep"><button type="button" class="step" data-act="plus" data-code="' + esc(l.code) + '" aria-label="زيادة">+</button><span>' + l.qty +
+    var p = l.p, pr = '', fl = '';
+    if (p && p.flash) { pr = '<span class="col" style="align-items:flex-end;gap:0"><span class="strike" style="font-size:12.5px">' + money(p.price) + ' جنيه</span><b class="cprice">' + p.flash[0] + ' جنيه</b></span>'; fl = '<span class="fpill">' + N.icons.bolt + 'ناي فلاش</span>'; }
+    else if (p && p.price) pr = p.from ? '<span class="col" style="align-items:flex-end;gap:0"><span class="from" style="font-size:12.5px;font-weight:700">يبدأ من</span><b class="cprice">' + money(p.price) + ' جنيه</b></span>' : '<b class="cprice">' + money(p.price) + ' جنيه</b>';
+    var img = p && p.thumb ? '<span class="cth"><img class="ph" loading="lazy" src="' + N.photo(p.thumb, 200) + '" alt=""></span>' : '<span class="cth"></span>';
+    return '<div class="cline' + (l.gone ? ' gone' : '') + '"><button type="button" class="cdel" data-act="rm" data-code="' + esc(l.code) + '" aria-label="حذف المنتج من الطلب">' + N.icons.bin + '</button>' + img +
+      '<div class="cinfo"><div class="row" style="gap:6px;min-width:0;flex-wrap:wrap"><span class="pbrand" style="font-size:13.5px">' + esc(l.brand) + '</span><span class="pill" style="font-size:12px">' + esc(l.code) + '</span></div>' +
+      '<span class="cdesc">' + esc(l.desc) + '</span>' + fl +
+      (l.gone ? '<span class="gonemsg">هذا المنتج لم يعد متاحاً. احذفيه لإكمال الطلب.</span>' : '') + '</div>' +
+      (l.gone ? '' : '<div class="cside">' + (pr || '<span></span>') + '<div class="stepper cstep"><button type="button" class="step" data-act="plus" data-code="' + esc(l.code) + '" aria-label="زيادة">+</button><span>' + l.qty +
         '</span><button type="button" class="step" data-act="minus1" data-code="' + esc(l.code) + '" aria-label="إنقاص">−</button></div></div>') + '</div>';
   };
 
